@@ -1,0 +1,178 @@
+import { useEffect, useMemo, useState } from 'react';
+import { AlertCircle, BarChart3, Clock, Layers } from 'lucide-react';
+import type { StatsSummary } from '@contracts/core';
+import { useApp } from '@app/ServicesContext';
+import { useI18n } from '@ui/i18n';
+import { EmptyState } from '@ui/components/EmptyState';
+import { ModulePendingNotice } from '@ui/components/ModulePendingNotice';
+import { StatTile } from '@ui/components/StatTile';
+
+export function StatsScreen() {
+  const { setRoute, services, settings } = useApp();
+  const { dict } = useI18n();
+  const [stats, setStats] = useState<StatsSummary | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      if (!services.storage || !services.core) {
+        setStats(null);
+        return;
+      }
+      const [entries, dailyProgress, studySessions, mistakeRecords] =
+        await Promise.all([
+          services.storage.listEntries(),
+          services.storage.listDailyProgress(),
+          services.storage.listStudySessions(),
+          services.storage.listMistakes(false),
+        ]);
+      if (!active) return;
+      setStats(
+        services.core.stats.computeStatsSummary({
+          entries,
+          dailyProgress,
+          studySessions,
+          mistakeRecords,
+          settings,
+          nowIso: new Date().toISOString(),
+        })
+      );
+    }
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [services.storage, services.core, settings]);
+
+  const missingModules = useMemo(() => {
+    const missing: string[] = [];
+    if (!services.availability.core) missing.push('src/core');
+    if (!services.availability.storage) missing.push('src/storage');
+    return missing;
+  }, [services.availability]);
+
+  const last7Days = useMemo(() => {
+    if (stats?.last7Days && stats.last7Days.length === 7) {
+      return stats.last7Days;
+    }
+    const emptyDays: Array<{ date: string; reviewedCount: number }> = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      emptyDays.push({
+        date: d.toISOString().slice(0, 10),
+        reviewedCount: 0,
+      });
+    }
+    return emptyDays;
+  }, [stats]);
+
+  const maxReviewed = Math.max(1, ...last7Days.map((d) => d.reviewedCount));
+
+  return (
+    <div className="stack" style={{ gap: '20px' }}>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">{dict.stats.title}</h1>
+          <p className="page-subtitle">{dict.stats.subtitle}</p>
+        </div>
+      </div>
+
+      <ModulePendingNotice missingModules={missingModules} />
+
+      <section className="grid-stats">
+        <StatTile
+          label={dict.stats.totalSessions}
+          value={stats?.totalSessionsCount ?? 0}
+          icon={<Layers size={16} />}
+        />
+        <StatTile
+          label={dict.stats.totalMinutes}
+          value={stats?.totalStudyMinutes ?? 0}
+          icon={<Clock size={16} />}
+        />
+        <StatTile
+          label={dict.dashboard.accuracy}
+          value={
+            stats?.accuracyPercent !== null && stats?.accuracyPercent !== undefined
+              ? `${stats.accuracyPercent}%`
+              : dict.common.noDataDash
+          }
+          icon={<BarChart3 size={16} />}
+        />
+        <StatTile
+          label={dict.stats.unresolvedMistakes}
+          value={stats?.unresolvedMistakesCount ?? 0}
+          icon={<AlertCircle size={16} />}
+        />
+      </section>
+
+      <div className="grid-2">
+        <section className="card stack">
+          <h2 className="card-title">{dict.stats.activity7DaysTitle}</h2>
+          <div className="bar-chart">
+            {last7Days.map((day) => {
+              const heightPx =
+                day.reviewedCount > 0
+                  ? Math.max(10, Math.round((day.reviewedCount / maxReviewed) * 86))
+                  : 4;
+              return (
+                <div key={day.date} className="bar-col">
+                  <span className="muted" style={{ fontSize: '0.72rem' }}>
+                    {day.reviewedCount}
+                  </span>
+                  <div
+                    className={`bar-pillar ${day.reviewedCount > 0 ? 'filled' : ''}`}
+                    style={{ height: `${heightPx}px` }}
+                  />
+                  <span className="muted" style={{ fontSize: '0.72rem' }}>
+                    {day.date.slice(5)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="card stack">
+          <h2 className="card-title">{dict.stats.statusBreakdownTitle}</h2>
+          <div className="stack" style={{ gap: '10px' }}>
+            {(['new', 'learning', 'review', 'mastered'] as const).map((statusKey) => {
+              const count =
+                statusKey === 'new'
+                  ? stats?.newCount ?? 0
+                  : statusKey === 'learning'
+                  ? stats?.learningCount ?? 0
+                  : statusKey === 'review'
+                  ? stats?.reviewCount ?? 0
+                  : stats?.masteredCount ?? 0;
+              return (
+                <div key={statusKey} className="row-between">
+                  <span>{dict.library.statuses[statusKey]}</span>
+                  <strong>{count}</strong>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+
+      {!stats || stats.totalSessionsCount === 0 ? (
+        <EmptyState
+          icon={<BarChart3 size={24} />}
+          title={dict.stats.emptyTitle}
+          description={dict.stats.emptyDescription}
+          actions={
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setRoute('study')}
+            >
+              {dict.common.start}
+            </button>
+          }
+        />
+      ) : null}
+    </div>
+  );
+}
