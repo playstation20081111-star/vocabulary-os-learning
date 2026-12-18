@@ -1,24 +1,32 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, BarChart3, Clock, Layers } from 'lucide-react';
+import { AlertCircle, BarChart3, CheckCircle2, Clock, Layers } from 'lucide-react';
 import type { StatsSummary } from '@contracts/core';
+import type { MistakeRecord, VocabEntry } from '@contracts/models';
 import { useApp } from '@app/ServicesContext';
 import { useI18n } from '@ui/i18n';
 import { EmptyState } from '@ui/components/EmptyState';
-import { ModulePendingNotice } from '@ui/components/ModulePendingNotice';
 import { StatTile } from '@ui/components/StatTile';
 
 export function StatsScreen() {
-  const { setRoute, services, settings } = useApp();
+  const {
+    setRoute,
+    setRequestedStudyMode,
+    services,
+    storageReady,
+    dataVersion,
+    refreshData,
+    settings,
+  } = useApp();
   const { dict } = useI18n();
   const [stats, setStats] = useState<StatsSummary | null>(null);
+  const [mistakes, setMistakes] = useState<
+    Array<{ record: MistakeRecord; entry: VocabEntry | undefined }>
+  >([]);
 
   useEffect(() => {
     let active = true;
     async function load() {
-      if (!services.storage || !services.core) {
-        setStats(null);
-        return;
-      }
+      if (!storageReady || !services.storage || !services.core) return;
       const [entries, dailyProgress, studySessions, mistakeRecords] =
         await Promise.all([
           services.storage.listEntries(),
@@ -37,19 +45,20 @@ export function StatsScreen() {
           nowIso: new Date().toISOString(),
         })
       );
+      const unresolved = mistakeRecords.filter((m) => !m.resolved);
+      const entryMap = new Map(entries.map((e) => [e.id, e]));
+      setMistakes(
+        unresolved.map((record) => ({
+          record,
+          entry: entryMap.get(record.entryId),
+        }))
+      );
     }
     void load();
     return () => {
       active = false;
     };
-  }, [services.storage, services.core, settings]);
-
-  const missingModules = useMemo(() => {
-    const missing: string[] = [];
-    if (!services.availability.core) missing.push('src/core');
-    if (!services.availability.storage) missing.push('src/storage');
-    return missing;
-  }, [services.availability]);
+  }, [services.storage, services.core, storageReady, dataVersion, settings]);
 
   const last7Days = useMemo(() => {
     if (stats?.last7Days && stats.last7Days.length === 7) {
@@ -69,6 +78,12 @@ export function StatsScreen() {
 
   const maxReviewed = Math.max(1, ...last7Days.map((d) => d.reviewedCount));
 
+  const handleResolveMistake = async (entryId: string) => {
+    if (!services.storage) return;
+    await services.storage.resolveMistake(entryId, new Date().toISOString());
+    refreshData();
+  };
+
   return (
     <div className="stack" style={{ gap: '20px' }}>
       <div className="page-header">
@@ -77,8 +92,6 @@ export function StatsScreen() {
           <p className="page-subtitle">{dict.stats.subtitle}</p>
         </div>
       </div>
-
-      <ModulePendingNotice missingModules={missingModules} />
 
       <section className="grid-stats">
         <StatTile
@@ -137,27 +150,87 @@ export function StatsScreen() {
         <section className="card stack">
           <h2 className="card-title">{dict.stats.statusBreakdownTitle}</h2>
           <div className="stack" style={{ gap: '10px' }}>
-            {(['new', 'learning', 'review', 'mastered'] as const).map((statusKey) => {
-              const count =
-                statusKey === 'new'
-                  ? stats?.newCount ?? 0
-                  : statusKey === 'learning'
-                  ? stats?.learningCount ?? 0
-                  : statusKey === 'review'
-                  ? stats?.reviewCount ?? 0
-                  : stats?.masteredCount ?? 0;
-              return (
-                <div key={statusKey} className="row-between">
-                  <span>{dict.library.statuses[statusKey]}</span>
-                  <strong>{count}</strong>
-                </div>
-              );
-            })}
+            {(['new', 'learning', 'review', 'mastered'] as const).map(
+              (statusKey) => {
+                const count =
+                  statusKey === 'new'
+                    ? stats?.newCount ?? 0
+                    : statusKey === 'learning'
+                    ? stats?.learningCount ?? 0
+                    : statusKey === 'review'
+                    ? stats?.reviewCount ?? 0
+                    : stats?.masteredCount ?? 0;
+                return (
+                  <div key={statusKey} className="row-between">
+                    <span>{dict.library.statuses[statusKey]}</span>
+                    <strong>{count}</strong>
+                  </div>
+                );
+              }
+            )}
           </div>
         </section>
       </div>
 
-      {!stats || stats.totalSessionsCount === 0 ? (
+      <section className="card stack">
+        <div className="row-between">
+          <h2 className="card-title" style={{ margin: 0 }}>
+            {dict.stats.mistakesTitle}
+          </h2>
+          {mistakes.length > 0 ? (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                setRequestedStudyMode('error_review');
+                setRoute('study');
+              }}
+            >
+              {dict.stats.practiceMistakesButton}
+            </button>
+          ) : null}
+        </div>
+
+        {mistakes.length === 0 ? (
+          <p className="card-desc">{dict.stats.mistakesEmpty}</p>
+        ) : (
+          <div className="stack" style={{ gap: '8px' }}>
+            {mistakes.map(({ record, entry }) => (
+              <div
+                key={record.id}
+                className="row-between"
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: '10px',
+                  background: 'var(--bg-surface-alt)',
+                }}
+              >
+                <div>
+                  <strong>{entry?.english ?? record.entryId}</strong>
+                  <div className="muted">
+                    {dict.stats.mistakeErrorsCount}: {record.errorCount} ·{' '}
+                    {record.mode}
+                    {record.lastWrongAnswer ? ` · "${record.lastWrongAnswer}"` : ''}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => void handleResolveMistake(record.entryId)}
+                >
+                  <CheckCircle2 size={14} />
+                  <span>{dict.stats.resolveMistakeButton}</span>
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {!stats ||
+      (stats.totalSessionsCount === 0 &&
+        stats.totalEntries === 0 &&
+        mistakes.length === 0) ? (
         <EmptyState
           icon={<BarChart3 size={24} />}
           title={dict.stats.emptyTitle}

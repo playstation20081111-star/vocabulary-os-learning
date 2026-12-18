@@ -110,11 +110,17 @@ const exercises: IExerciseEngine = {
     })).slice(0, pairCount);
   },
   generateClozeQuestion(targetEntry, distractorPool) {
-    const examples = targetEntry.examples.filter(example => normalizeEnglish(example.english).includes(normalizeEnglish(targetEntry.english)));
+    const escaped = targetEntry.english.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const wordGap = new RegExp(`\\b${escaped}\\b`, 'i');
+    const fallbackGap = new RegExp(escaped, 'i');
+    const examples = targetEntry.examples.filter(
+      (example) => wordGap.test(example.english) || normalizeEnglish(example.english).includes(normalizeEnglish(targetEntry.english))
+    );
     if (!examples.length) return null;
     const example = examples[0]!;
-    const gap = new RegExp(targetEntry.english.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    const sentenceWithGap = example.english.replace(gap, '_____');
+    const sentenceWithGap = wordGap.test(example.english)
+      ? example.english.replace(wordGap, '_____')
+      : example.english.replace(fallbackGap, '_____');
     const choices = unique([targetEntry.english, ...shuffle(distractorPool.map(e => e.english).filter(v => normalizeEnglish(v) !== normalizeEnglish(targetEntry.english))).slice(0, 3)]);
     if (choices.length < 2) return null;
     return { entryId: targetEntry.id, sentenceWithGap, blankAnswer: targetEntry.english, fullSentence: example.english,
@@ -130,35 +136,159 @@ const exercises: IExerciseEngine = {
 };
 
 function createNmt(): INmtEngine {
-  function build(entries: VocabEntry[], options: NmtBuildOptions, mode: NmtQuestionSet['mode'], format: NmtQuestion['format']): NmtQuestionSet {
-    if (!Number.isInteger(options.questionCount) || options.questionCount < 1) throw new RangeError('questionCount must be positive');
-    const eligible = shuffle(entries.filter(entry => (!options.topic || entry.nmtTopic === options.topic) && entry.examples.some(ex => normalizeEnglish(ex.english).includes(normalizeEnglish(entry.english)))));
+  function build(
+    entries: VocabEntry[],
+    options: NmtBuildOptions,
+    mode: NmtQuestionSet['mode'],
+    format: NmtQuestion['format'],
+    allowTranslationFallback: boolean
+  ): NmtQuestionSet {
+    if (!Number.isInteger(options.questionCount) || options.questionCount < 1) {
+      throw new RangeError('questionCount must be positive');
+    }
+    const topicFiltered = entries.filter(
+      (entry) => !options.topic || entry.nmtTopic === options.topic
+    );
+    const withExample = shuffle(
+      topicFiltered.filter((entry) =>
+        entry.examples.some((ex) =>
+          normalizeEnglish(ex.english).includes(normalizeEnglish(entry.english))
+        )
+      )
+    );
+    const withoutExample = allowTranslationFallback
+      ? shuffle(
+          topicFiltered.filter(
+            (entry) =>
+              !withExample.some((x) => x.id === entry.id) &&
+              (entry.translations.ru.length > 0 ||
+                entry.translations.uk.length > 0 ||
+                entry.synonyms.length > 0 ||
+                Boolean(entry.notes))
+          )
+        )
+      : [];
+
+    const eligible = [...withExample, ...withoutExample];
     const questions: NmtQuestion[] = [];
     for (const entry of eligible) {
       if (questions.length >= options.questionCount) break;
-      const context = entry.examples.find(ex => normalizeEnglish(ex.english).includes(normalizeEnglish(entry.english)))!.english;
+      const contextObj = entry.examples.find((ex) =>
+        normalizeEnglish(ex.english).includes(normalizeEnglish(entry.english))
+      );
       const answer = entry.english;
-      const candidates = unique([answer, ...shuffle(entries.filter(e => e.id !== entry.id).map(e => e.english)).slice(0, 3)]);
+      const candidates = unique([
+        answer,
+        ...shuffle(
+          entries.filter((e) => e.id !== entry.id).map((e) => e.english)
+        ).slice(0, 3),
+      ]);
       if (candidates.length < 2) continue;
-      const optionsList = shuffle(candidates).map((label, i) => ({ id: `option-${i + 1}`, label }));
+
+      const optionsList = shuffle(candidates).map((label, i) => ({
+        id: `option-${i + 1}`,
+        label,
+      }));
       const topic = entry.nmtTopic ?? options.topic ?? 'general';
-      questions.push({ id: `nmt-${entry.id}-${questions.length + 1}`, entryId: entry.id, format, topic,
-        prompt: format === 'matching' ? `Choose the expression that completes the meaning: ${context.replace(new RegExp(answer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '_____')}` : context,
-        contextSentence: context, options: optionsList, correctOptionId: optionsList.find(o => normalizeEnglish(o.label) === normalizeEnglish(answer))!.id });
+      const escaped = answer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const wordGap = new RegExp(`\\b${escaped}\\b`, 'i');
+
+      let prompt: string;
+      let contextSentence: string | undefined;
+      if (contextObj) {
+        const gapped = wordGap.test(contextObj.english)
+          ? contextObj.english.replace(wordGap, '_____')
+          : contextObj.english.replace(new RegExp(escaped, 'i'), '_____');
+        prompt =
+          format === 'use_of_english_cloze'
+            ? gapped
+            : format === 'matching'
+            ? gapped
+            : gapped;
+        contextSentence = contextObj.english;
+      } else {
+        const meaning = [
+          ...entry.translations.uk,
+          ...entry.translations.ru,
+          ...entry.synonyms,
+          entry.notes ?? '',
+        ]
+          .filter(Boolean)
+          .slice(0, 2)
+          .join(' / ');
+        prompt = meaning;
+      }
+
+      const explanationParts = [
+        entry.translations.uk.length ? `UK: ${entry.translations.uk.join(', ')}` : '',
+        entry.translations.ru.length ? `RU: ${entry.translations.ru.join(', ')}` : '',
+        entry.synonyms.length ? `Syn: ${entry.synonyms.join(', ')}` : '',
+        entry.notes ?? '',
+      ].filter(Boolean);
+
+      questions.push({
+        id: `nmt-${entry.id}-${questions.length + 1}`,
+        entryId: entry.id,
+        format,
+        topic,
+        prompt,
+        contextSentence,
+        options: optionsList,
+        correctOptionId: optionsList.find(
+          (o) => normalizeEnglish(o.label) === normalizeEnglish(answer)
+        )!.id,
+        explanation: explanationParts.join(' · ') || undefined,
+      });
     }
-    return { id: `set-${Date.now()}-${Math.random().toString(36).slice(2)}`, mode, topic: options.topic, timeLimitMinutes: options.timeLimitMinutes, questions };
+    return {
+      id: `set-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      mode,
+      topic: options.topic,
+      timeLimitMinutes: options.timeLimitMinutes,
+      questions,
+    };
   }
   return {
-    buildUseOfEnglishSet: (entries, options) => build(entries, options, 'nmt_use_of_english', 'use_of_english_cloze'),
-    buildVocabularyContextSet: (entries, options) => build(entries, options, 'nmt_vocabulary', 'vocabulary_context'),
-    buildMatchingSet: (entries, options) => build(entries, options, 'nmt_matching', 'matching'),
-    buildMockExam(entries, options) { const set = build(entries, options, 'nmt_mock', 'vocabulary_context'); return { ...set, questions: set.questions.map((q, i) => ({ ...q, format: i % 2 ? 'matching' : 'vocabulary_context' })) }; },
+    buildUseOfEnglishSet: (entries, options) =>
+      build(entries, options, 'nmt_use_of_english', 'use_of_english_cloze', false),
+    buildVocabularyContextSet: (entries, options) =>
+      build(entries, options, 'nmt_vocabulary', 'vocabulary_context', true),
+    buildMatchingSet: (entries, options) =>
+      build(entries, options, 'nmt_matching', 'matching', true),
+    buildMockExam(entries, options) {
+      const set = build(entries, options, 'nmt_mock', 'vocabulary_context', true);
+      return {
+        ...set,
+        questions: set.questions.map((q, i) => ({
+          ...q,
+          format: i % 2 ? 'matching' : 'vocabulary_context',
+        })),
+      };
+    },
     gradeAttempt(questionSet, userAnswers, startedAt, completedAt): NmtAttempt {
-      if (parseTime(completedAt) < parseTime(startedAt)) throw new RangeError('completedAt precedes startedAt');
-      const answers = questionSet.questions.map(question => { const selectedOptionId = userAnswers[question.id] ?? null;
-        return { questionId: question.id, entryId: question.entryId, selectedOptionId, correctOptionId: question.correctOptionId, isCorrect: selectedOptionId === question.correctOptionId }; });
-      return { id: `attempt-${Date.now()}-${Math.random().toString(36).slice(2)}`, mode: questionSet.mode, topic: questionSet.topic, startedAt, completedAt,
-        score: answers.filter(a => a.isCorrect).length, maxScore: answers.length, answers };
+      if (parseTime(completedAt) < parseTime(startedAt)) {
+        throw new RangeError('completedAt precedes startedAt');
+      }
+      const answers = questionSet.questions.map((question) => {
+        const selectedOptionId = userAnswers[question.id] ?? null;
+        return {
+          questionId: question.id,
+          entryId: question.entryId,
+          selectedOptionId,
+          correctOptionId: question.correctOptionId,
+          isCorrect: selectedOptionId === question.correctOptionId,
+        };
+      });
+      return {
+        id: `attempt-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        mode: questionSet.mode,
+        topic: questionSet.topic,
+        startedAt,
+        completedAt,
+        score: answers.filter((a) => a.isCorrect).length,
+        maxScore: answers.length,
+        answers,
+      };
     },
   };
 }

@@ -4,24 +4,30 @@ import {
   UserSettingsSchema,
   type UserSettings,
 } from '@contracts/models';
+import { createCoreServices } from '@core/index';
+import { createImportExportService } from '@import-export/index';
+import { createVocabularyStorage } from '@storage/index';
 
 const SETTINGS_CACHE_KEY = 'vocabulary_os_settings_v1';
 
 /**
  * Composition root for Vocabulary OS.
- * Stage A: domain modules (core, storage, importExport) await Stage B by Codex
- * and will be wired here in Stage C without changing UI contracts.
+ * Stage C: wires Core, IndexedDB Storage (Dexie), and Import/Export services.
  */
 export function createAppServices(): AppServices {
+  const storage = createVocabularyStorage();
+  const core = createCoreServices();
+  const importExport = createImportExportService();
+
   return {
     availability: {
-      core: false,
-      storage: false,
-      importExport: false,
+      core: true,
+      storage: true,
+      importExport: true,
     },
-    storage: null,
-    core: null,
-    importExport: null,
+    storage,
+    core,
+    importExport,
   };
 }
 

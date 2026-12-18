@@ -25,6 +25,13 @@ export async function requestNotificationPermission(): Promise<BrowserNotificati
   }
 }
 
+export function getLocalDateKey(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export function isReminderDueNow(
   reminders: ReminderSettings,
   now: Date = new Date()
@@ -40,7 +47,7 @@ export function isReminderDueNow(
 
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
   const targetMinutes = hh * 60 + mm;
-  const todayIsoDate = now.toISOString().slice(0, 10);
+  const todayIsoDate = getLocalDateKey(now);
 
   return currentMinutes >= targetMinutes && reminders.lastNotifiedDate !== todayIsoDate;
 }

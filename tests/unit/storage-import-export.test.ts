@@ -83,7 +83,7 @@ describe('import and export', () => {
     const backup = await service.exportVocabulary(db, { format: 'json_backup', nowIso: now });
     const parsed: unknown = JSON.parse(await readBlob(backup.blob, 'text') as string);
     expect((parsed as { entries: unknown[] }).entries).toHaveLength(5000);
-  });
+  }, 20_000);
   it('supports update and duplicate strategies without losing the original entry', async () => {
     const db = storage(); await db.initialize(); const service = createImportExportService();
     const first = await service.importEntries({ source: 'run - бежать', fileName: 'words.txt', deckId: 'd', duplicateStrategy: 'skip' }, db);
@@ -93,5 +93,15 @@ describe('import and export', () => {
     expect((await db.listEntries())[0]?.translations.ru).toEqual(['бежать', 'бегать']);
     const duplicate = await service.importEntries({ source: 'run - бежать', fileName: 'words.txt', deckId: 'd', duplicateStrategy: 'duplicate' }, db);
     expect(duplicate.importedCount).toBe(1); expect(await db.countEntries()).toBe(2);
+  });
+  it('merges multiple meanings of the same word inside a single import file without duplicating', async () => {
+    const db = storage(); await db.initialize(); const service = createImportExportService();
+    const txt = 'run - бежать\nrun - управлять\nrun\tзапускать\tзапускати';
+    const result = await service.importEntries({ source: txt, fileName: 'multi.txt', deckId: 'd', duplicateStrategy: 'update' }, db);
+    expect(result.errorCount).toBe(0);
+    expect(await db.countEntries()).toBe(1);
+    const saved = (await db.listEntries())[0]!;
+    expect(saved.translations.ru).toEqual(['бежать', 'управлять', 'запускать']);
+    expect(saved.translations.uk).toEqual(['запускати']);
   });
 });

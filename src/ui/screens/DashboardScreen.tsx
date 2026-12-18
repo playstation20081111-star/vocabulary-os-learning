@@ -17,15 +17,21 @@ import { EmptyState } from '@ui/components/EmptyState';
 import { StatTile } from '@ui/components/StatTile';
 
 export function DashboardScreen() {
-  const { setRoute, services, settings } = useApp();
+  const {
+    setRoute,
+    setRequestedStudyMode,
+    services,
+    storageReady,
+    dataVersion,
+    settings,
+  } = useApp();
   const { dict } = useI18n();
   const [stats, setStats] = useState<StatsSummary | null>(null);
 
   useEffect(() => {
     let active = true;
     async function load() {
-      if (!services.storage || !services.core) {
-        setStats(null);
+      if (!storageReady || !services.storage || !services.core) {
         return;
       }
       const nowIso = new Date().toISOString();
@@ -51,7 +57,7 @@ export function DashboardScreen() {
     return () => {
       active = false;
     };
-  }, [services.storage, services.core, settings]);
+  }, [services.storage, services.core, storageReady, dataVersion, settings]);
 
   const dueNow = stats?.dueNowCount ?? 0;
   const streak = stats?.streakDays ?? 0;
@@ -86,7 +92,7 @@ export function DashboardScreen() {
     },
     {
       label: dict.dashboard.moduleStorage,
-      ready: services.availability.storage,
+      ready: services.availability.storage && storageReady,
       activeText: dict.dashboard.statusConnected,
     },
     {
@@ -100,6 +106,11 @@ export function DashboardScreen() {
       activeText: dict.dashboard.statusConnected,
     },
   ];
+
+  const launchStudyMode = (mode: 'flashcards' | 'error_review') => {
+    setRequestedStudyMode(mode);
+    setRoute('study');
+  };
 
   return (
     <div className="stack" style={{ gap: '20px' }}>
@@ -168,7 +179,7 @@ export function DashboardScreen() {
             <button
               type="button"
               className="btn btn-primary"
-              onClick={() => setRoute('study')}
+              onClick={() => launchStudyMode('flashcards')}
             >
               <BookOpen size={17} />
               <span>{dict.dashboard.actionStartSrs}</span>
@@ -185,7 +196,11 @@ export function DashboardScreen() {
               <FileUp size={17} />
               <span>{dict.dashboard.actionImportWords}</span>
             </button>
-            <button type="button" className="btn" onClick={() => setRoute('stats')}>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => launchStudyMode('error_review')}
+            >
               <AlertCircle size={17} />
               <span>{dict.dashboard.actionReviewMistakes}</span>
             </button>

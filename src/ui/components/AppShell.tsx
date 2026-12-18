@@ -20,7 +20,18 @@ const LANGUAGES: UiLanguage[] = ['ru', 'uk', 'en'];
 const ACCENTS: AccentPreference[] = ['uk', 'us'];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { route, setRoute, services, settings, updateSettings, pwa } = useApp();
+  const {
+    route,
+    setRoute,
+    services,
+    settings,
+    updateSettings,
+    storageInitializationFailed,
+    retryStorageInitialization,
+    pwa,
+    reminderBannerActive,
+    dismissReminderBanner,
+  } = useApp();
   const { dict } = useI18n();
 
   const navItems: Array<{ id: AppRoute; label: string; icon: React.ReactNode }> = [
@@ -94,7 +105,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header className="topbar">
           <div className="topbar-brand-mobile">
             <span className="brand-mark">V</span>
-            <span>{dict.app.name}</span>
+            <span className="topbar-brand-label">{dict.app.name}</span>
           </div>
 
           <div className="topbar-controls">
@@ -111,7 +122,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               ))}
             </div>
 
-            <div className="segmented" role="group" aria-label={dict.settings.accentLabel}>
+            <div className="segmented accent-switcher" role="group" aria-label={dict.settings.accentLabel}>
               {ACCENTS.map((acc) => (
                 <button
                   key={acc}
@@ -155,6 +166,48 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
         </header>
+
+        {reminderBannerActive ? (
+          <div className="main-content" style={{ paddingBottom: 0 }}>
+            <div className="notice-banner info row-between">
+              <span>{dict.app.reminderBannerTitle}</span>
+              <div className="row">
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => {
+                    dismissReminderBanner();
+                    setRoute('study');
+                  }}
+                >
+                  {dict.app.reminderBannerAction}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={dismissReminderBanner}
+                >
+                  {dict.common.close}
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {storageInitializationFailed ? (
+          <div className="main-content" style={{ paddingBottom: 0 }}>
+            <div className="notice-banner warning row-between" role="alert">
+              <span>{dict.app.storageInitializationFailed}</span>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={retryStorageInitialization}
+              >
+                {dict.app.retryStorageInitialization}
+              </button>
+            </div>
+          </div>
+        ) : null}
 
         {pwa.needRefresh ? (
           <div className="main-content" style={{ paddingBottom: 0 }}>

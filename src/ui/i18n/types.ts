@@ -9,6 +9,10 @@ export interface TranslationDictionary {
     updateAvailable: string;
     updateAction: string;
     dismissAction: string;
+    reminderBannerTitle: string;
+    reminderBannerAction: string;
+    storageInitializationFailed: string;
+    retryStorageInitialization: string;
   };
   nav: {
     dashboard: string;
@@ -31,6 +35,9 @@ export interface TranslationDictionary {
     back: string;
     next: string;
     start: string;
+    submit: string;
+    finish: string;
+    confirm: string;
     enabled: string;
     disabled: string;
     daysShort: [string, string, string, string, string, string, string];
@@ -40,6 +47,8 @@ export interface TranslationDictionary {
     openSettings: string;
     goToImport: string;
     goToLibrary: string;
+    loadMore: string;
+    itemsCount: string;
   };
   languages: {
     ru: string;
@@ -95,6 +104,13 @@ export interface TranslationDictionary {
     filterOnlyDue: string;
     addEntryButton: string;
     addDeckButton: string;
+    manageDecksButton: string;
+    deckTitleLabel: string;
+    deckDescriptionLabel: string;
+    deckIsNmtLabel: string;
+    deckDefaultName: string;
+    deleteDeckConfirm: string;
+    deleteEntryConfirm: string;
     kinds: {
       word: string;
       phrasal_verb: string;
@@ -111,6 +127,8 @@ export interface TranslationDictionary {
     emptyTitle: string;
     emptyDescription: string;
     formTitleAdd: string;
+    formTitleEdit: string;
+    formDeck: string;
     formEnglish: string;
     formTranslationRu: string;
     formTranslationUk: string;
@@ -121,13 +139,33 @@ export interface TranslationDictionary {
     formCefr: string;
     formNmtTopic: string;
     formExample: string;
+    formExampleRu: string;
+    formExampleUk: string;
+    formSynonyms: string;
+    formAntonyms: string;
+    formCollocations: string;
     formTags: string;
     formNotes: string;
     saveBlockedNotice: string;
+    detailsSynonyms: string;
+    detailsAntonyms: string;
+    detailsCollocations: string;
+    detailsNextReview: string;
   };
   study: {
     title: string;
     subtitle: string;
+    deckScopeLabel: string;
+    allDecksScope: string;
+    sessionLimitLabel: string;
+    quizFormatLabel: string;
+    quizFormats: {
+      multiple_choice_en_native: string;
+      multiple_choice_native_en: string;
+      matching: string;
+      cloze: string;
+      sentence_builder: string;
+    };
     modes: {
       flashcardsTitle: string;
       flashcardsDesc: string;
@@ -146,6 +184,7 @@ export interface TranslationDictionary {
     };
     emptyTitle: string;
     emptyDescription: string;
+    noCardsForMode: string;
     speechLabTitle: string;
     speechLabDesc: string;
     speechLabPlaceholder: string;
@@ -156,6 +195,36 @@ export interface TranslationDictionary {
     voiceUnavailable: string;
     dueCountLabel: string;
     mistakesCountLabel: string;
+    session: {
+      progressLabel: string;
+      exitSession: string;
+      showAnswer: string;
+      flipHint: string;
+      rateAgain: string;
+      rateHard: string;
+      rateGood: string;
+      rateEasy: string;
+      minutesShort: string;
+      daysShort: string;
+      typeAnswerPlaceholder: string;
+      checkAnswer: string;
+      correctBadge: string;
+      incorrectBadge: string;
+      expectedLabel: string;
+      yourAnswerLabel: string;
+      playAudioAgain: string;
+      matchPrompt: string;
+      sentencePrompt: string;
+      clearTokens: string;
+      summaryTitle: string;
+      summaryCompleted: string;
+      summaryCorrect: string;
+      summaryAccuracy: string;
+      summaryTime: string;
+      restartSession: string;
+      backToHub: string;
+      mistakeResolved: string;
+    };
   };
   nmt: {
     title: string;
@@ -178,6 +247,18 @@ export interface TranslationDictionary {
     attemptsHistoryTitle: string;
     emptyTitle: string;
     emptyDescription: string;
+    insufficientQuestions: string;
+    runner: {
+      questionOf: string;
+      timeRemaining: string;
+      finishAttempt: string;
+      scoreTitle: string;
+      reviewAnswers: string;
+      yourChoice: string;
+      correctChoice: string;
+      notAnswered: string;
+      backToNmt: string;
+    };
     topics: {
       education: string;
       technology: string;
@@ -205,24 +286,70 @@ export interface TranslationDictionary {
     strategySkip: string;
     strategyUpdate: string;
     strategyDuplicate: string;
+    targetDeckLabel: string;
+    createNewDeckOption: string;
+    newDeckNamePlaceholder: string;
+    sheetSelectLabel: string;
+    backupDetectedTitle: string;
+    backupRestoreModeLabel: string;
+    backupMerge: string;
+    backupReplace: string;
+    previewTitle: string;
+    previewRowsCount: string;
+    columnMappingTitle: string;
+    samplePreviewTitle: string;
     selectedFileLabel: string;
     fileSizeLabel: string;
     detectedFormatLabel: string;
     unknownFormat: string;
     runImportButton: string;
+    importingProgress: string;
+    importResultTitle: string;
+    importedLabel: string;
+    updatedLabel: string;
+    skippedLabel: string;
+    errorsLabel: string;
+    issuesListTitle: string;
+    rowPrefix: string;
     exportSectionTitle: string;
     exportSectionDesc: string;
+    exportDeckScopeLabel: string;
     exportJsonBackup: string;
     exportCsv: string;
     exportXlsx: string;
     exportTxt: string;
     lastBackupLabel: string;
     neverBackedUp: string;
+    dangerZoneTitle: string;
+    clearAllButton: string;
+    clearAllConfirm: string;
+    clearAllDone: string;
     formatRulesTitle: string;
     formatTxtRule: string;
     formatCsvRule: string;
     formatJsonRule: string;
     formatXlsxRule: string;
+    columnFields: {
+      ignore: string;
+      english: string;
+      translationRu: string;
+      translationUk: string;
+      ipaGeneral: string;
+      ipaUk: string;
+      ipaUs: string;
+      partOfSpeech: string;
+      kind: string;
+      exampleEnglish: string;
+      exampleRu: string;
+      exampleUk: string;
+      synonyms: string;
+      antonyms: string;
+      collocations: string;
+      tags: string;
+      cefr: string;
+      nmtTopic: string;
+      notes: string;
+    };
   };
   stats: {
     title: string;
@@ -231,6 +358,10 @@ export interface TranslationDictionary {
     statusBreakdownTitle: string;
     sessionsSummaryTitle: string;
     mistakesTitle: string;
+    mistakesEmpty: string;
+    mistakeErrorsCount: string;
+    resolveMistakeButton: string;
+    practiceMistakesButton: string;
     totalSessions: string;
     totalMinutes: string;
     unresolvedMistakes: string;

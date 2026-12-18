@@ -63,4 +63,11 @@ describe('core domain services', () => {
     expect(core.filter.filterEntries([entry], { tag: 'exam' })).toHaveLength(1);
     expect(core.filter.filterEntries([entry], { onlyDue: true, nowIso: '2026-12-15T00:00:00.000Z' })).toHaveLength(1);
   });
+  it('masks whole words in cloze without corrupting longer words and supports NMT matching fallback', () => {
+    const run = { ...makeEntry('run', 'run'), examples: [{ id: 'ex1', english: 'We keep running when we run fast.' }] };
+    const cloze = core.exercises.generateClozeQuestion(run, [makeEntry('walk', 'walk')]);
+    expect(cloze?.sentenceWithGap).toBe('We keep running when we _____ fast.');
+    const matching = core.nmt.buildMatchingSet([makeEntry('alpha', 'alpha'), makeEntry('beta', 'beta')], { questionCount: 2 });
+    expect(matching.questions).toHaveLength(2);
+  });
 });

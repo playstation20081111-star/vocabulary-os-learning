@@ -74,15 +74,43 @@ export function createVocabularyStorage(databaseName = 'vocabulary-os'): IVocabu
           const existing = await db.entries.where('[deckId+englishNormalized]').anyOf(keys).toArray();
           const byKey = new Map(existing.map(e => [`${e.deckId}\u0000${e.englishNormalized}`, e]));
           for (const entry of chunk) {
-            const old = byKey.get(`${entry.deckId}\u0000${entry.englishNormalized}`);
-            if (old && old.id !== entry.id) {
-              await db.entries.put({ ...entry, id: old.id, srs: old.srs, createdAt: old.createdAt,
-                translations: { ru: [...new Set([...old.translations.ru, ...entry.translations.ru])], uk: [...new Set([...old.translations.uk, ...entry.translations.uk])] },
-                examples: [...old.examples, ...entry.examples.filter(ex => !old.examples.some(prev => prev.english === ex.english))] });
+            const mapKey = `${entry.deckId}\u0000${entry.englishNormalized}`;
+            const old = byKey.get(mapKey);
+            if (old) {
+              const merged: VocabEntry = {
+                ...old,
+                ...entry,
+                id: old.id,
+                srs: old.srs,
+                createdAt: old.createdAt,
+                translations: {
+                  ru: [...new Set([...old.translations.ru, ...entry.translations.ru])],
+                  uk: [...new Set([...old.translations.uk, ...entry.translations.uk])],
+                },
+                ipa: {
+                  general: entry.ipa.general || old.ipa.general,
+                  uk: entry.ipa.uk || old.ipa.uk,
+                  us: entry.ipa.us || old.ipa.us,
+                },
+                examples: [
+                  ...old.examples,
+                  ...entry.examples.filter(
+                    (ex) => !old.examples.some((prev) => prev.english === ex.english)
+                  ),
+                ],
+                synonyms: [...new Set([...old.synonyms, ...entry.synonyms])],
+                antonyms: [...new Set([...old.antonyms, ...entry.antonyms])],
+                collocations: [...new Set([...old.collocations, ...entry.collocations])],
+                tags: [...new Set([...old.tags, ...entry.tags])],
+                notes: entry.notes || old.notes,
+              };
+              await db.entries.put(merged);
+              byKey.set(mapKey, merged);
               updatedCount++;
             } else {
-              if (old) updatedCount++; else insertedCount++;
               await db.entries.put(entry);
+              byKey.set(mapKey, entry);
+              insertedCount++;
             }
           }
         });

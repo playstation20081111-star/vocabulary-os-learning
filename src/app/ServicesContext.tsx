@@ -1,8 +1,20 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import type { UserSettings } from '@contracts/models';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import type { StudyMode, UserSettings } from '@contracts/models';
 import type { AppServices } from '@contracts/services';
-import { createAppServices, loadCachedSettings, saveCachedSettings } from './services';
+import {
+  createAppServices,
+  loadCachedSettings,
+  saveCachedSettings,
+} from './services';
 import { usePwaStatus, type PwaStatus } from '@pwa/register';
+import { getLocalDateKey, isReminderDueNow } from '@pwa/reminders';
 
 export type AppRoute =
   | 'dashboard'
@@ -17,9 +29,18 @@ interface AppContextValue {
   route: AppRoute;
   setRoute: (route: AppRoute) => void;
   services: AppServices;
+  storageReady: boolean;
+  storageInitializationFailed: boolean;
+  retryStorageInitialization: () => void;
+  dataVersion: number;
+  refreshData: () => void;
   settings: UserSettings;
   updateSettings: (patch: Partial<UserSettings>) => void;
   pwa: PwaStatus;
+  requestedStudyMode: StudyMode | null;
+  setRequestedStudyMode: (mode: StudyMode | null) => void;
+  reminderBannerActive: boolean;
+  dismissReminderBanner: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -40,8 +61,64 @@ function applyThemeToDocument(theme: UserSettings['theme']): void {
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [route, setRoute] = useState<AppRoute>('dashboard');
   const [settings, setSettings] = useState<UserSettings>(() => loadCachedSettings());
+  const [storageReady, setStorageReady] = useState(false);
+  const [storageInitializationFailed, setStorageInitializationFailed] = useState(false);
+  const [storageInitAttempt, setStorageInitAttempt] = useState(0);
+  const [dataVersion, setDataVersion] = useState(0);
+  const [requestedStudyMode, setRequestedStudyMode] = useState<StudyMode | null>(null);
+  const [reminderBannerActive, setReminderBannerActive] = useState(false);
+
   const services = useMemo(() => createAppServices(), []);
   const pwa = usePwaStatus();
+
+  const refreshData = useCallback(() => {
+    setDataVersion((v) => v + 1);
+  }, []);
+
+  const retryStorageInitialization = useCallback(() => {
+    setStorageReady(false);
+    setStorageInitializationFailed(false);
+    setStorageInitAttempt((attempt) => attempt + 1);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    async function initStorage() {
+      if (!services.storage) {
+        setStorageReady(true);
+        return;
+      }
+      try {
+        await services.storage.initialize();
+        const storedSettings = await services.storage.getSettings();
+        if (!active) return;
+        const cached = loadCachedSettings();
+        const chosen =
+          Date.parse(storedSettings.updatedAt) >= Date.parse(cached.updatedAt)
+            ? storedSettings
+            : cached;
+        if (chosen !== storedSettings) {
+          await services.storage.saveSettings(chosen);
+        }
+        saveCachedSettings(chosen);
+        setSettings(chosen);
+        if (active) {
+          setStorageReady(true);
+          setStorageInitializationFailed(false);
+          setDataVersion((v) => v + 1);
+        }
+      } catch {
+        if (active) {
+          setStorageReady(false);
+          setStorageInitializationFailed(true);
+        }
+      }
+    }
+    void initStorage();
+    return () => {
+      active = false;
+    };
+  }, [services.storage, storageInitAttempt]);
 
   useEffect(() => {
     applyThemeToDocument(settings.theme);
@@ -71,25 +148,87 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           updatedAt: new Date().toISOString(),
         };
         saveCachedSettings(next);
-        if (services.storage) {
+        if (services.storage && storageReady) {
           void services.storage.saveSettings(next);
         }
         return next;
       });
     },
-    [services.storage]
+    [services.storage, storageReady]
   );
+
+  useEffect(() => {
+    if (!storageReady) return;
+    const checkReminder = () => {
+      if (isReminderDueNow(settings.reminders, new Date())) {
+        setReminderBannerActive(true);
+        const todayIso = getLocalDateKey(new Date());
+        if (
+          typeof window !== 'undefined' &&
+          'Notification' in window &&
+          Notification.permission === 'granted'
+        ) {
+          try {
+            new Notification('Vocabulary OS', {
+              body:
+                settings.uiLanguage === 'uk'
+                  ? 'Час повторити слова та підготуватися до НМТ!'
+                  : settings.uiLanguage === 'en'
+                  ? 'Time for your daily vocabulary & NMT practice!'
+                  : 'Время повторить слова и позаниматься НМТ!',
+              icon: '/pwa-192x192.png',
+            });
+          } catch {
+            // Some iOS standalone contexts require SW notification or fall back to in-app banner
+          }
+        }
+        updateSettings({
+          reminders: { ...settings.reminders, lastNotifiedDate: todayIso },
+        });
+      }
+    };
+    checkReminder();
+    const timer = window.setInterval(checkReminder, 60_000);
+    return () => window.clearInterval(timer);
+  }, [storageReady, settings.reminders, settings.uiLanguage, updateSettings]);
+
+  const dismissReminderBanner = useCallback(() => {
+    setReminderBannerActive(false);
+  }, []);
 
   const value = useMemo<AppContextValue>(
     () => ({
       route,
       setRoute,
       services,
+      storageReady,
+      storageInitializationFailed,
+      retryStorageInitialization,
+      dataVersion,
+      refreshData,
       settings,
       updateSettings,
       pwa,
+      requestedStudyMode,
+      setRequestedStudyMode,
+      reminderBannerActive,
+      dismissReminderBanner,
     }),
-    [route, services, settings, updateSettings, pwa]
+    [
+      route,
+      services,
+      storageReady,
+      storageInitializationFailed,
+      retryStorageInitialization,
+      dataVersion,
+      refreshData,
+      settings,
+      updateSettings,
+      pwa,
+      requestedStudyMode,
+      reminderBannerActive,
+      dismissReminderBanner,
+    ]
   );
 
   return React.createElement(AppContext.Provider, { value }, children);

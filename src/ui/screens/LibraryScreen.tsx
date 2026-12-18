@@ -1,5 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Plus, Search, Volume2, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  BookOpen,
+  FolderPlus,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  Volume2,
+  X,
+} from 'lucide-react';
 import type {
   CefrLevel,
   Deck,
@@ -13,7 +22,6 @@ import { useApp } from '@app/ServicesContext';
 import { speakEnglish } from '@app/speech';
 import { useI18n } from '@ui/i18n';
 import { EmptyState } from '@ui/components/EmptyState';
-import { ModulePendingNotice } from '@ui/components/ModulePendingNotice';
 
 const KINDS: EntryKind[] = ['word', 'phrasal_verb', 'idiom', 'sentence', 'collocation'];
 const STATUSES: SrsStatus[] = ['new', 'learning', 'review', 'mastered'];
@@ -44,19 +52,28 @@ const NMT_TOPICS: NmtTopic[] = [
   'phrasal_idioms',
 ];
 
+const PAGE_SIZE = 100;
+
 export function LibraryScreen() {
-  const { setRoute, services, settings } = useApp();
+  const { setRoute, services, storageReady, dataVersion, refreshData, settings } =
+    useApp();
   const { dict } = useI18n();
 
   const [decks, setDecks] = useState<Deck[]>([]);
   const [entries, setEntries] = useState<VocabEntry[]>([]);
+  const [totalFiltered, setTotalFiltered] = useState(0);
+  const [limit, setLimit] = useState(PAGE_SIZE);
+
   const [search, setSearch] = useState('');
   const [deckFilter, setDeckFilter] = useState<string>('all');
   const [kindFilter, setKindFilter] = useState<EntryKind | 'all'>('all');
   const [statusFilter, setStatusFilter] = useState<SrsStatus | 'all'>('all');
   const [onlyDue, setOnlyDue] = useState(false);
 
-  const [isAddOpen, setIsAddOpen] = useState(false);
+  // Entry Add/Edit modal state
+  const [editingEntry, setEditingEntry] = useState<VocabEntry | null>(null);
+  const [isEntryModalOpen, setIsEntryModalOpen] = useState(false);
+  const [formDeckId, setFormDeckId] = useState<string>('default');
   const [formEnglish, setFormEnglish] = useState('');
   const [formRu, setFormRu] = useState('');
   const [formUk, setFormUk] = useState('');
@@ -67,44 +84,116 @@ export function LibraryScreen() {
   const [formCefr, setFormCefr] = useState<CefrLevel>('B1');
   const [formNmtTopic, setFormNmtTopic] = useState<NmtTopic>('general');
   const [formExample, setFormExample] = useState('');
+  const [formExampleRu, setFormExampleRu] = useState('');
+  const [formExampleUk, setFormExampleUk] = useState('');
+  const [formSynonyms, setFormSynonyms] = useState('');
+  const [formAntonyms, setFormAntonyms] = useState('');
+  const [formCollocations, setFormCollocations] = useState('');
   const [formTags, setFormTags] = useState('');
   const [formNotes, setFormNotes] = useState('');
+
+  // Deck modal state
+  const [isDeckModalOpen, setIsDeckModalOpen] = useState(false);
+  const [deckTitle, setDeckTitle] = useState('');
+  const [deckDescription, setDeckDescription] = useState('');
+  const [deckIsNmt, setDeckIsNmt] = useState(false);
+
+  useEffect(() => {
+    setLimit(PAGE_SIZE);
+  }, [deckFilter, kindFilter, statusFilter, onlyDue, search]);
 
   useEffect(() => {
     let active = true;
     async function load() {
-      if (!services.storage) {
-        setDecks([]);
-        setEntries([]);
-        return;
-      }
-      const [loadedDecks, loadedEntries] = await Promise.all([
+      if (!storageReady || !services.storage) return;
+      const query = {
+        deckId: deckFilter === 'all' ? undefined : deckFilter,
+        kind: kindFilter,
+        srsStatus: statusFilter,
+        onlyDue,
+        search: search.trim() || undefined,
+        nowIso: new Date().toISOString(),
+      };
+      const [loadedDecks, count, loadedEntries] = await Promise.all([
         services.storage.listDecks(),
-        services.storage.listEntries({
-          deckId: deckFilter === 'all' ? undefined : deckFilter,
-          kind: kindFilter,
-          srsStatus: statusFilter,
-          onlyDue,
-          search: search.trim() || undefined,
-          nowIso: new Date().toISOString(),
-          limit: 200,
-        }),
+        services.storage.countEntries(query),
+        services.storage.listEntries({ ...query, limit }),
       ]);
       if (!active) return;
       setDecks(loadedDecks);
+      setTotalFiltered(count);
       setEntries(loadedEntries);
     }
     void load();
     return () => {
       active = false;
     };
-  }, [services.storage, deckFilter, kindFilter, statusFilter, onlyDue, search]);
+  }, [
+    services.storage,
+    storageReady,
+    dataVersion,
+    deckFilter,
+    kindFilter,
+    statusFilter,
+    onlyDue,
+    search,
+    limit,
+  ]);
 
-  const missingModules = useMemo(() => {
-    const missing: string[] = [];
-    if (!services.availability.storage) missing.push('src/storage');
-    return missing;
-  }, [services.availability.storage]);
+  const openAddEntryModal = () => {
+    setEditingEntry(null);
+    setFormDeckId(
+      deckFilter !== 'all' ? deckFilter : decks[0]?.id ?? 'default'
+    );
+    setFormEnglish('');
+    setFormRu('');
+    setFormUk('');
+    setFormIpaUk('');
+    setFormIpaUs('');
+    setFormKind('word');
+    setFormPos('noun');
+    setFormCefr('B1');
+    setFormNmtTopic('general');
+    setFormExample('');
+    setFormExampleRu('');
+    setFormExampleUk('');
+    setFormSynonyms('');
+    setFormAntonyms('');
+    setFormCollocations('');
+    setFormTags('');
+    setFormNotes('');
+    setIsEntryModalOpen(true);
+  };
+
+  const openEditEntryModal = (entry: VocabEntry) => {
+    setEditingEntry(entry);
+    setFormDeckId(entry.deckId);
+    setFormEnglish(entry.english);
+    setFormRu(entry.translations.ru.join('; '));
+    setFormUk(entry.translations.uk.join('; '));
+    setFormIpaUk(entry.ipa.uk ?? entry.ipa.general ?? '');
+    setFormIpaUs(entry.ipa.us ?? '');
+    setFormKind(entry.kind);
+    setFormPos(entry.partOfSpeech);
+    setFormCefr(entry.cefr ?? 'B1');
+    setFormNmtTopic(entry.nmtTopic ?? 'general');
+    const ex = entry.examples[0];
+    setFormExample(ex?.english ?? '');
+    setFormExampleRu(ex?.translationRu ?? '');
+    setFormExampleUk(ex?.translationUk ?? '');
+    setFormSynonyms(entry.synonyms.join(', '));
+    setFormAntonyms(entry.antonyms.join(', '));
+    setFormCollocations(entry.collocations.join(', '));
+    setFormTags(entry.tags.join(', '));
+    setFormNotes(entry.notes ?? '');
+    setIsEntryModalOpen(true);
+  };
+
+  const splitValues = (val: string) =>
+    val
+      .split(/[,;\n|]/)
+      .map((item) => item.trim())
+      .filter(Boolean);
 
   const handleSaveEntry = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -113,53 +202,101 @@ export function LibraryScreen() {
     if (!english) return;
 
     const nowIso = new Date().toISOString();
-    const splitList = (val: string) =>
-      val
-        .split(',')
-        .map((item) => item.trim())
-        .filter(Boolean);
+    let targetDeckId = formDeckId || 'default';
+    const existingDeck = await services.storage.getDeck(targetDeckId);
+    if (!existingDeck) {
+      await services.storage.saveDeck({
+        id: targetDeckId,
+        title: dict.library.deckDefaultName,
+        isNmt: false,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      });
+    }
+
+    const updatedExample = formExample.trim()
+      ? [
+          {
+            id: editingEntry?.examples[0]?.id ?? crypto.randomUUID(),
+            english: formExample.trim(),
+            translationRu: formExampleRu.trim() || undefined,
+            translationUk: formExampleUk.trim() || undefined,
+          },
+          ...(editingEntry?.examples.slice(1) ?? []),
+        ]
+      : editingEntry?.examples.slice(1) ?? [];
 
     const entry: VocabEntry = {
-      id: crypto.randomUUID(),
-      deckId: deckFilter !== 'all' ? deckFilter : decks[0]?.id ?? 'default',
+      id: editingEntry?.id ?? crypto.randomUUID(),
+      deckId: targetDeckId,
       kind: formKind,
       english,
       englishNormalized: services.core.filter.normalizeEnglish(english),
       translations: {
-        ru: splitList(formRu),
-        uk: splitList(formUk),
+        ru: splitValues(formRu),
+        uk: splitValues(formUk),
       },
       ipa: {
         uk: formIpaUk.trim() || undefined,
         us: formIpaUs.trim() || undefined,
+        general: editingEntry?.ipa.general,
       },
       partOfSpeech: formPos,
       cefr: formCefr,
       nmtTopic: formNmtTopic,
-      examples: formExample.trim()
-        ? [{ id: crypto.randomUUID(), english: formExample.trim() }]
-        : [],
-      synonyms: [],
-      antonyms: [],
-      collocations: [],
+      examples: updatedExample,
+      audio: editingEntry?.audio,
+      synonyms: splitValues(formSynonyms),
+      antonyms: splitValues(formAntonyms),
+      collocations: splitValues(formCollocations),
       notes: formNotes.trim() || undefined,
-      tags: splitList(formTags),
-      srs: services.core.srs.createInitialState(nowIso),
-      createdAt: nowIso,
+      tags: splitValues(formTags),
+      srs: editingEntry?.srs ?? services.core.srs.createInitialState(nowIso),
+      createdAt: editingEntry?.createdAt ?? nowIso,
       updatedAt: nowIso,
     };
 
     await services.storage.saveEntry(entry);
-    setEntries((prev) => [entry, ...prev]);
-    setIsAddOpen(false);
-    setFormEnglish('');
-    setFormRu('');
-    setFormUk('');
-    setFormIpaUk('');
-    setFormIpaUs('');
-    setFormExample('');
-    setFormTags('');
-    setFormNotes('');
+    setIsEntryModalOpen(false);
+    refreshData();
+  };
+
+  const handleDeleteEntry = async (entryId: string) => {
+    if (!services.storage) return;
+    if (!window.confirm(dict.library.deleteEntryConfirm)) return;
+    await services.storage.deleteEntry(entryId);
+    refreshData();
+  };
+
+  const handleCreateDeck = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!services.storage || !deckTitle.trim()) return;
+    const nowIso = new Date().toISOString();
+    const newDeck: Deck = {
+      id: crypto.randomUUID(),
+      title: deckTitle.trim(),
+      description: deckDescription.trim() || undefined,
+      isNmt: deckIsNmt,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    await services.storage.saveDeck(newDeck);
+    setDeckTitle('');
+    setDeckDescription('');
+    setDeckIsNmt(false);
+    setDeckFilter(newDeck.id);
+    setIsDeckModalOpen(false);
+    refreshData();
+  };
+
+  const handleDeleteDeck = async (deckId: string) => {
+    if (!services.storage) return;
+    if (!window.confirm(dict.library.deleteDeckConfirm)) return;
+    await services.storage.deleteDeck(deckId, true);
+    if (deckFilter === deckId) {
+      setDeckFilter('all');
+    }
+    refreshData();
   };
 
   return (
@@ -172,16 +309,22 @@ export function LibraryScreen() {
         <div className="row">
           <button
             type="button"
+            className="btn"
+            onClick={() => setIsDeckModalOpen(true)}
+          >
+            <FolderPlus size={17} />
+            <span>{dict.library.manageDecksButton}</span>
+          </button>
+          <button
+            type="button"
             className="btn btn-primary"
-            onClick={() => setIsAddOpen(true)}
+            onClick={openAddEntryModal}
           >
             <Plus size={17} />
             <span>{dict.library.addEntryButton}</span>
           </button>
         </div>
       </div>
-
-      <ModulePendingNotice missingModules={missingModules} />
 
       <section className="card stack">
         <div className="row" style={{ gap: '10px' }}>
@@ -256,6 +399,12 @@ export function LibraryScreen() {
             {dict.library.filterOnlyDue}
           </button>
         </div>
+
+        {totalFiltered > 0 ? (
+          <div className="muted">
+            {dict.common.itemsCount}: {entries.length} / {totalFiltered}
+          </div>
+        ) : null}
       </section>
 
       {entries.length === 0 ? (
@@ -275,7 +424,7 @@ export function LibraryScreen() {
               <button
                 type="button"
                 className="btn"
-                onClick={() => setIsAddOpen(true)}
+                onClick={openAddEntryModal}
               >
                 {dict.library.addEntryButton}
               </button>
@@ -285,24 +434,24 @@ export function LibraryScreen() {
       ) : (
         <div className="stack">
           {entries.map((entry) => (
-            <article key={entry.id} className="card">
+            <article key={entry.id} className="card stack" style={{ gap: '8px' }}>
               <div className="row-between">
-                <div className="stack" style={{ gap: 4 }}>
-                  <div className="row">
-                    <strong style={{ fontSize: '1.08rem' }}>{entry.english}</strong>
-                    {settings.showIpa && (entry.ipa.uk || entry.ipa.us || entry.ipa.general) ? (
-                      <span className="muted" style={{ fontFamily: 'var(--font-mono)' }}>
-                        /{entry.ipa.uk || entry.ipa.us || entry.ipa.general}/
-                      </span>
-                    ) : null}
-                    <span className="status-pill info">{dict.library.kinds[entry.kind]}</span>
-                    <span className="status-pill">{dict.library.statuses[entry.srs.status]}</span>
-                  </div>
-                  <div style={{ color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
-                    {entry.translations.ru.length > 0 ? `RU: ${entry.translations.ru.join(', ')}` : null}
-                    {entry.translations.ru.length > 0 && entry.translations.uk.length > 0 ? ' · ' : null}
-                    {entry.translations.uk.length > 0 ? `UK: ${entry.translations.uk.join(', ')}` : null}
-                  </div>
+                <div className="row">
+                  <strong style={{ fontSize: '1.1rem' }}>{entry.english}</strong>
+                  {settings.showIpa &&
+                  (entry.ipa.uk || entry.ipa.us || entry.ipa.general) ? (
+                    <span className="muted" style={{ fontFamily: 'var(--font-mono)' }}>
+                      {entry.ipa.uk ? `UK /${entry.ipa.uk.replace(/^\/|\/$/g, '')}/` : ''}
+                      {entry.ipa.uk && entry.ipa.us ? ' · ' : ''}
+                      {entry.ipa.us ? `US /${entry.ipa.us.replace(/^\/|\/$/g, '')}/` : ''}
+                      {!entry.ipa.uk && !entry.ipa.us && entry.ipa.general
+                        ? `/${entry.ipa.general.replace(/^\/|\/$/g, '')}/`
+                        : ''}
+                    </span>
+                  ) : null}
+                  <span className="status-pill info">{dict.library.kinds[entry.kind]}</span>
+                  <span className="status-pill">{dict.library.statuses[entry.srs.status]}</span>
+                  {entry.cefr ? <span className="status-pill">{entry.cefr}</span> : null}
                 </div>
 
                 <div className="row">
@@ -322,30 +471,124 @@ export function LibraryScreen() {
                     <Volume2 size={15} />
                     <span>US</span>
                   </button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    title={dict.common.edit}
+                    aria-label={dict.common.edit}
+                    onClick={() => openEditEntryModal(entry)}
+                  >
+                    <Pencil size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    title={dict.common.delete}
+                    aria-label={dict.common.delete}
+                    onClick={() => void handleDeleteEntry(entry.id)}
+                  >
+                    <Trash2 size={15} />
+                  </button>
                 </div>
               </div>
+
+              <div style={{ color: 'var(--text-secondary)', fontSize: '0.94rem' }}>
+                {entry.translations.ru.length > 0 ? (
+                  <div>
+                    <strong>RU:</strong> {entry.translations.ru.join('; ')}
+                  </div>
+                ) : null}
+                {entry.translations.uk.length > 0 ? (
+                  <div>
+                    <strong>UK:</strong> {entry.translations.uk.join('; ')}
+                  </div>
+                ) : null}
+              </div>
+
+              {entry.examples.length > 0 ? (
+                <div
+                  style={{
+                    padding: '8px 10px',
+                    borderRadius: '8px',
+                    background: 'var(--bg-surface-alt)',
+                    fontSize: '0.88rem',
+                  }}
+                >
+                  <div>{entry.examples[0]!.english}</div>
+                  {entry.examples[0]!.translationRu || entry.examples[0]!.translationUk ? (
+                    <div className="muted" style={{ marginTop: 2 }}>
+                      {entry.examples[0]!.translationRu ?? entry.examples[0]!.translationUk}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {(entry.synonyms.length > 0 ||
+                entry.collocations.length > 0 ||
+                entry.tags.length > 0 ||
+                entry.notes) ? (
+                <div className="muted" style={{ fontSize: '0.82rem' }}>
+                  {entry.synonyms.length > 0
+                    ? `${dict.library.detailsSynonyms}: ${entry.synonyms.join(', ')} · `
+                    : ''}
+                  {entry.collocations.length > 0
+                    ? `${dict.library.detailsCollocations}: ${entry.collocations.join(', ')} · `
+                    : ''}
+                  {entry.tags.length > 0 ? `#${entry.tags.join(' #')} · ` : ''}
+                  {entry.notes ? entry.notes : ''}
+                </div>
+              ) : null}
             </article>
           ))}
+
+          {entries.length < totalFiltered ? (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setLimit((prev) => prev + PAGE_SIZE)}
+            >
+              {dict.common.loadMore} ({totalFiltered - entries.length})
+            </button>
+          ) : null}
         </div>
       )}
 
-      {isAddOpen ? (
+      {isEntryModalOpen ? (
         <div className="modal-backdrop" role="dialog" aria-modal="true">
           <form className="modal-card" onSubmit={(e) => void handleSaveEntry(e)}>
             <div className="modal-header">
-              <h2>{dict.library.formTitleAdd}</h2>
+              <h2>
+                {editingEntry ? dict.library.formTitleEdit : dict.library.formTitleAdd}
+              </h2>
               <button
                 type="button"
                 className="icon-btn"
-                onClick={() => setIsAddOpen(false)}
+                onClick={() => setIsEntryModalOpen(false)}
                 aria-label={dict.common.close}
               >
                 <X size={18} />
               </button>
             </div>
 
-            {!services.availability.storage ? (
+            {!storageReady ? (
               <div className="notice-banner warning">{dict.library.saveBlockedNotice}</div>
+            ) : null}
+
+            {decks.length > 0 ? (
+              <div className="field-group">
+                <label className="field-label">{dict.library.formDeck}</label>
+                <select
+                  className="select"
+                  value={formDeckId}
+                  onChange={(e) => setFormDeckId(e.target.value)}
+                >
+                  {decks.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
             ) : null}
 
             <div className="field-group">
@@ -472,6 +715,44 @@ export function LibraryScreen() {
 
             <div className="grid-2">
               <div className="field-group">
+                <label className="field-label">{dict.library.formExampleRu}</label>
+                <input
+                  className="input"
+                  value={formExampleRu}
+                  onChange={(e) => setFormExampleRu(e.target.value)}
+                />
+              </div>
+              <div className="field-group">
+                <label className="field-label">{dict.library.formExampleUk}</label>
+                <input
+                  className="input"
+                  value={formExampleUk}
+                  onChange={(e) => setFormExampleUk(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid-2">
+              <div className="field-group">
+                <label className="field-label">{dict.library.formSynonyms}</label>
+                <input
+                  className="input"
+                  value={formSynonyms}
+                  onChange={(e) => setFormSynonyms(e.target.value)}
+                />
+              </div>
+              <div className="field-group">
+                <label className="field-label">{dict.library.formCollocations}</label>
+                <input
+                  className="input"
+                  value={formCollocations}
+                  onChange={(e) => setFormCollocations(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid-2">
+              <div className="field-group">
                 <label className="field-label">{dict.library.formTags}</label>
                 <input
                   className="input"
@@ -493,19 +774,102 @@ export function LibraryScreen() {
               <button
                 type="button"
                 className="btn"
-                onClick={() => setIsAddOpen(false)}
+                onClick={() => setIsEntryModalOpen(false)}
               >
                 {dict.common.cancel}
               </button>
-              <button
-                type="submit"
-                className="btn btn-primary"
-                disabled={!services.availability.storage || !services.availability.core}
-              >
+              <button type="submit" className="btn btn-primary" disabled={!storageReady}>
                 {dict.common.save}
               </button>
             </div>
           </form>
+        </div>
+      ) : null}
+
+      {isDeckModalOpen ? (
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <div className="modal-card">
+            <div className="modal-header">
+              <h2>{dict.library.manageDecksButton}</h2>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setIsDeckModalOpen(false)}
+                aria-label={dict.common.close}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {decks.length > 0 ? (
+              <div className="stack" style={{ gap: '8px' }}>
+                {decks.map((d) => (
+                  <div
+                    key={d.id}
+                    className="row-between"
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: '10px',
+                      background: 'var(--bg-surface-alt)',
+                    }}
+                  >
+                    <div>
+                      <strong>{d.title}</strong>
+                      {d.description ? <div className="muted">{d.description}</div> : null}
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-danger"
+                      onClick={() => void handleDeleteDeck(d.id)}
+                    >
+                      <Trash2 size={14} />
+                      <span>{dict.common.delete}</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            <form className="stack" onSubmit={(e) => void handleCreateDeck(e)}>
+              <div className="field-group">
+                <label className="field-label">{dict.library.deckTitleLabel}</label>
+                <input
+                  className="input"
+                  required
+                  value={deckTitle}
+                  onChange={(e) => setDeckTitle(e.target.value)}
+                />
+              </div>
+              <div className="field-group">
+                <label className="field-label">{dict.library.deckDescriptionLabel}</label>
+                <input
+                  className="input"
+                  value={deckDescription}
+                  onChange={(e) => setDeckDescription(e.target.value)}
+                />
+              </div>
+              <label className="row" style={{ cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={deckIsNmt}
+                  onChange={(e) => setDeckIsNmt(e.target.checked)}
+                />
+                <span>{dict.library.deckIsNmtLabel}</span>
+              </label>
+              <div className="row" style={{ justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setIsDeckModalOpen(false)}
+                >
+                  {dict.common.close}
+                </button>
+                <button type="submit" className="btn btn-primary">
+                  {dict.library.addDeckButton}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       ) : null}
     </div>

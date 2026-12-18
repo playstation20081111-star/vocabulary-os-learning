@@ -1,5 +1,4 @@
 import Papa from 'papaparse';
-import * as XLSX from 'xlsx';
 import {
   BackupBundleSchema, EntryKindSchema, PartOfSpeechSchema, VocabEntrySchema,
   type EntryKind, type VocabEntry,
@@ -32,15 +31,52 @@ function valueFor(row: Row, field: VocabColumnField, mapping: ColumnMapping): st
   const key = Object.entries(mapping).find(([, mapped]) => mapped === field)?.[0];
   return key ? asText(row[key]) : '';
 }
-function parseTxt(source: string, delimiter?: string): Array<{ english: string; translationRu: string }> {
-  const lines = source.replace(/^\uFEFF/, '').split(/\r?\n/);
-  const candidates = delimiter ? [delimiter] : ['\t', '|', ';', '—', ' - ', '–', '-'];
+function parseTxt(
+  source: string,
+  delimiter?: string
+): Array<{ english: string; translationRu: string; translationUk: string }> {
+  const cleanedSource = source.replace(/^\uFEFF/, '').replace(/(?:\r?\n)+$/, '');
+  if (!cleanedSource.trim()) return [];
+  const lines = cleanedSource.split(/\r?\n/);
+  const explicit = delimiter ? [delimiter] : ['\t', '|', ';', ' — ', ' - ', ' – ', '—', '–', '-'];
   let chosen = '';
-  for (const candidate of candidates) if (lines.filter(line => line.includes(candidate)).length > lines.filter(line => !!chosen && line.includes(chosen)).length) chosen = candidate;
-  return lines.map(line => {
-    const clean = line.trim(); if (!clean) return { english: '', translationRu: '' };
-    if (!chosen || !line.includes(chosen)) return { english: clean, translationRu: '' };
-    const index = line.indexOf(chosen); return { english: line.slice(0, index).trim(), translationRu: line.slice(index + chosen.length).trim() };
+  for (const candidate of explicit) {
+    if (
+      lines.filter((line) => line.includes(candidate)).length >
+      lines.filter((line) => !!chosen && line.includes(chosen)).length
+    ) {
+      chosen = candidate;
+    }
+  }
+  const safePerLine = ['\t', '|', ';', ' — ', ' - ', ' – '];
+
+  return lines.map((line) => {
+    const clean = line.trim();
+    if (!clean) return { english: '', translationRu: '', translationUk: '' };
+
+    const lineDelim = delimiter
+      ? line.includes(delimiter)
+        ? delimiter
+        : ''
+      : safePerLine.find((d) => line.includes(d)) ?? (chosen && line.includes(chosen) ? chosen : '');
+
+    if (!lineDelim) {
+      return { english: clean, translationRu: '', translationUk: '' };
+    }
+    const parts = line.split(lineDelim).map((p) => p.trim());
+    if (parts.length >= 3 && (lineDelim === '\t' || lineDelim === '|' || lineDelim === ';')) {
+      return {
+        english: parts[0] ?? '',
+        translationRu: parts[1] ?? '',
+        translationUk: parts.slice(2).join(' | '),
+      };
+    }
+    const index = line.indexOf(lineDelim);
+    return {
+      english: line.slice(0, index).trim(),
+      translationRu: line.slice(index + lineDelim.length).trim(),
+      translationUk: '',
+    };
   });
 }
 async function sourceText(source: File | ArrayBuffer | string): Promise<string | ArrayBuffer> {
@@ -51,8 +87,8 @@ async function rawRows(source: File | ArrayBuffer | string, format: ImportFormat
   const raw = await sourceText(source);
   if (format === 'txt') {
     const text = typeof raw === 'string' ? raw : new TextDecoder().decode(raw);
-    const rows = parseTxt(text, options.delimiter).map(value => ({ english: value.english, translationRu: value.translationRu }));
-    return { rows, headers: ['english', 'translationRu'] };
+    const rows = parseTxt(text, options.delimiter);
+    return { rows, headers: ['english', 'translationRu', 'translationUk'] };
   }
   if (format === 'json') {
     const text = typeof raw === 'string' ? raw : new TextDecoder().decode(raw);
@@ -70,6 +106,7 @@ async function rawRows(source: File | ArrayBuffer | string, format: ImportFormat
     if (parsed.errors.length) throw new Error(parsed.errors.map(issue => issue.message).join('; '));
     return { rows: parsed.data, headers: parsed.meta.fields ?? [] };
   }
+  const XLSX = await import('xlsx');
   const workbook = XLSX.read(raw, { type: typeof raw === 'string' ? 'string' : 'array', cellDates: false });
   const sheetName = options.sheetName && workbook.SheetNames.includes(options.sheetName) ? options.sheetName : workbook.SheetNames[0];
   if (!sheetName) throw new Error('Workbook contains no sheets');
@@ -166,7 +203,7 @@ export function createImportExportService(): IImportExportService {
           if (format !== 'txt' && !entry.translations.ru.length && !entry.translations.uk.length) throw Object.assign(new Error('At least one translation is required'), { field: 'translations' });
           if (seen.has(entry.englishNormalized)) {
             if (request.duplicateStrategy === 'skip') { skippedCount++; continue; }
-            if (request.duplicateStrategy === 'duplicate') { validEntries.push({ ...entry, id: `${entry.id}-duplicate` }); importedCount++; continue; }
+            if (request.duplicateStrategy === 'duplicate') { validEntries.push({ ...entry, id: `${entry.id}-duplicate-${rowNumber}` }); importedCount++; continue; }
             validEntries.push(entry); updatedCount++; continue;
           }
           seen.add(entry.englishNormalized); validEntries.push(entry); importedCount++;
@@ -203,6 +240,7 @@ export function createImportExportService(): IImportExportService {
       }
       const rows = entries.map(entry => ({ english: entry.english, translation_ru: entry.translations.ru.join(' | '), translation_uk: entry.translations.uk.join(' | '), ipa: entry.ipa.general ?? '', ipa_uk: entry.ipa.uk ?? '', ipa_us: entry.ipa.us ?? '', part_of_speech: entry.partOfSpeech, kind: entry.kind, examples: entry.examples.map(e => e.english).join(' | '), tags: entry.tags.join(' | '), nmt_topic: entry.nmtTopic ?? '', cefr: entry.cefr ?? '', notes: entry.notes ?? '' }));
       if (request.format === 'csv') return { blob: new Blob(['\uFEFF', Papa.unparse(rows)], { type: 'text/csv;charset=utf-8' }), fileName: 'vocabulary.csv', count: entries.length };
+      const XLSX = await import('xlsx');
       const worksheet = XLSX.utils.json_to_sheet(rows); const workbook = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(workbook, worksheet, 'Vocabulary');
       const bytes = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
       return { blob: new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), fileName: 'vocabulary.xlsx', count: entries.length };
