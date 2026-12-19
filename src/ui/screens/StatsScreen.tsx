@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, BarChart3, CheckCircle2, Clock, Layers } from 'lucide-react';
+import { AlertCircle, BarChart3, CheckCircle2, Clock, Layers, Settings } from 'lucide-react';
 import type { StatsSummary } from '@contracts/core';
 import type { MistakeRecord, VocabEntry } from '@contracts/models';
 import { useApp } from '@app/ServicesContext';
@@ -91,6 +91,9 @@ export function StatsScreen() {
           <h1 className="page-title">{dict.stats.title}</h1>
           <p className="page-subtitle">{dict.stats.subtitle}</p>
         </div>
+        <button type="button" className="btn" onClick={() => setRoute('settings')}>
+          <Settings size={16} />{dict.nav.settings}
+        </button>
       </div>
 
       <section className="grid-stats">

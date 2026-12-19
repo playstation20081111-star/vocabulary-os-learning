@@ -1,6 +1,6 @@
 # Vocabulary OS — full project handoff
 
-Updated: 2026-12-18 (Europe/Kyiv)
+Updated: 2026-12-19 (Europe/Kyiv)
 
 ## 1. Project purpose
 
@@ -15,6 +15,7 @@ The repository is the product. Do not create a second app, replace the architect
 - App source, tests, transfer docs, and deployment notes are committed. The only remaining untracked directory is `gemini-cli/`, an unrelated source checkout that was already present in the workspace. Preserve it, do not stage it, and do not send it wholesale to another AI.
 - No package manifests, lockfiles, toolchain configs, or `src/contracts/**` files were changed. No new runtime dependency was added.
 - The current browser preview is a fresh, empty `localhost:4173` origin and is left open for the user to review. Earlier QA-only records from another local origin are not repository seed data and are not the user's vocabulary.
+- Iteration D adds a five-item primary navigation, an A1–C2 course screen with 12-question approximate placement, a textbook with 49 grammar topics, and 50 rotating localized reminder messages. The user was shown the updated course and textbook in the browser preview.
 - Inspect `git status --short --branch` and focused diffs before making further changes. Avoid `git reset --hard`, `git clean`, or broad staging.
 
 ## 3. Architecture and entry points
@@ -41,10 +42,13 @@ Stack: React 19, strict TypeScript, Vite, `vite-plugin-pwa`, Dexie, Zod, PapaPar
 - NMT set generation/grading and statistics use persisted data. Some NMT format semantics remain limited (see below).
 - Import/export handles TXT, CSV/TSV, JSON, XLSX, full JSON backups, large batches, duplicate strategies, validation issues, and dictionary exports.
 - Stage C app wiring and screens are committed for library/decks, import/export, study sessions, NMT, stats, settings, reminders, and PWA information.
+- Iteration D introduces a course path for A1–C2 and textbook coverage for the twelve tense/aspect forms, passive, conditionals, reported speech, and advanced structures. Course paths contain 24 units and lesson exercises are checked against the core answer key. The short placement quiz is explicitly an estimate, not an official CEFR test.
+- Course level, learning focus, placement result, writing draft, and lesson selection are currently in memory for the open app session; course profile/progress persistence requires a contract and Dexie migration. The speaking prompt is a self-check and is not automatically graded.
+- Study reminders now rotate through 50 distinct messages per UI language. The existing reminder contract supports one local time and one notification date; the current application checks after opening and cannot send guaranteed notifications while closed.
 - Current visual direction follows the user's AURA ENGLISH reference: Midnight Obsidian base, amethyst/cyan/violet accents, an aurora empty-state card (real entries are shown when available), revised wordmark, SVG favicon, and PNG PWA/Apple touch icons. Fresh settings default to English and dark theme. The desktop dashboard and a 393×852 mobile viewport were viewed in the browser.
 - App name, home-screen title, PWA manifest colors, and browser title were updated. Authentication/account and AI features are deliberately not implemented yet; do not add cosmetic sign-in buttons without a working identity provider.
 - The previous iPhone URL error is explained by opening the PC's `127.0.0.1` address on the phone; loopback on iPhone refers to the iPhone itself. A same-Wi-Fi preview can bind to `0.0.0.0`, but it is only for visual review; PWA service workers require a secure context.
-- The latest `npm run build` passed `tsc -b`, Vite, and Service Worker generation. Main JavaScript chunk is 520.50 kB and XLSX chunk is 429.52 kB; Vite warns because the main chunk exceeds 500 kB. `npm test` previously passed 19/19 tests but was not rerun after the current UI/branding edits.
+- The latest verified pass (2026-12-19) ran `git diff --check`, `npm run typecheck`, `npm test` (31 tests / 6 files), and `npm run build`; all passed. The build generated the PWA Service Worker. Main JavaScript chunk is 527.48 kB and XLSX chunk is 429.52 kB; Vite warns because the main chunk exceeds 500 kB. Repeat checks after further edits.
 
 ## 5. Recent integration fixes in this handoff turn
 
@@ -62,9 +66,9 @@ These are included in the Stage C integration commit:
 After the integration and design pass:
 
 - `npm run typecheck` — passed.
-- `npm test` — passed: 4 files, 19 tests (including the 5,000-row import case).
+- `npm test` — latest pass: 6 files, 31 tests (including the 5,000-row import case).
 - `npm run build` — passed and generated `dist/sw.js`.
-- The current main JS chunk is about 521 KB; XLSX is loaded as a separate chunk about 430 KB. Vite still prints its advisory for the main chunk exceeding 500 KB.
+- The current main JS chunk is about 527.5 KB; XLSX is loaded as a separate chunk about 429.5 KB. Vite still prints its advisory for the main chunk exceeding 500 KB.
 - Earlier browser preview loaded the dashboard, library, study, NMT, statistics, and import routes. At 390 px viewport width, document width matched the viewport; no horizontal overflow was observed. The new AURA dashboard pass must also be visually checked after its latest build.
 - Study flow and answer checking were exercised in the local preview during the preceding QA pass. These checks do not substitute for real-device or offline PWA testing.
 - Physical iPhone Safari installation, service-worker offline behavior, and deployment were **not completed**. The repository contains deployment instructions only; no site or data was uploaded.
@@ -77,6 +81,8 @@ After the integration and design pass:
 4. Startup storage failure has a user-visible retry now, but browser UX should be tested using a controlled IndexedDB failure.
 5. Offline PWA behavior, update prompts, and iPhone Safari installation have not been exercised end to end.
 6. Audio voices and pronunciation support vary by device/browser; report actual availability.
+7. Authentication and AI chat are still not implemented. The repository has no OAuth configuration/backend, Apple or Google client registration, token verifier, model access settings, or AI secrets store. Do not expose pretend sign-in/chat controls.
+8. One notification time is supported. Separate morning/evening schedules and background push require approved contract/storage changes, HTTPS, permission, Service Worker subscription, and a server push sender.
 
 ## 8. AI tools and authentication
 
@@ -85,16 +91,21 @@ After the integration and design pass:
 - Copilot CLI was installed globally, but GitHub authentication was not confirmed. Do not assume an account is connected. Never put credentials/codes in this repo.
 - Machine has about 6 GB RAM; do not download local model weights without checking GPU/VRAM and free disk. No local model was installed.
 - See `AI_TOOLS.md` for the current snapshot and official vendor links.
+- Provider constraints checked for the requested account-backed AI integration: [Gemini API setup](https://ai.google.dev/gemini-api/docs/get-started) requires a Google AI Studio API key/project for API access; ordinary Google OAuth does not grant a third-party app the consumer Gemini plan allowance. [ChatGPT plan usage in other apps](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites) uses a distinct supported/eligible flow; ordinary API billing is separate ([API billing FAQ](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform)). Verify current provider eligibility before integration.
+- iOS background browser notifications require the web app to be installed to Home Screen, explicit user permission, and a push service/endpoint; see [Web Push for Web Apps on iOS and iPadOS](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/).
 
 ## 9. Immediate next steps for the receiving AI
 
 1. Read `AI_START_HERE.md`, `AGENTS.md`, `docs/OWNERSHIP.md`, and `docs/CONTRACTS.md`; verify the branch and remaining untracked `gemini-cli/` directory.
-2. Continue the remaining full QA checklist, especially storage failure, reminders, backup/restore, language switching, and browser reload/offline behavior.
-3. Test PWA installation and offline launch on the physical iPhone. Apple documents adding a Safari site to Home Screen [here](https://support.apple.com/en-az/guide/iphone/iph42ab2f3a7/ios).
-4. Choose an HTTPS static host with the owner and publish `dist/` only after the destination and upload are explicitly approved. `docs/DEPLOYMENT.md` lists setup details; no host has been selected or deployed.
-5. Resolve true NMT matching and backup checksum needs through owner-approved contract proposals.
-6. Keep the user's data local; use disposable preview/test profiles for QA. Do not claim cloud sync or verified offline support until exercised end-to-end.
+2. Continue the full QA checklist for settings, backup/restore, reminder permission and delivery, language switching, and browser reload/offline behavior.
+3. Extend contracts/storage/backup for course profile, placement, goals, and course progress, then migrate IndexedDB with tests.
+4. Choose an auth backend and configure real Apple and Google OAuth, redirects, and server token verification; treat Gmail as Google sign-in.
+5. Decide how each AI provider is authorized and how its account allowance works before adding chat. Ordinary Google OAuth does not grant Gemini consumer-plan API quota; ChatGPT allowance requires its dedicated eligible integration.
+6. If background morning/evening reminders are required, extend the schedule contract and implement HTTPS Web Push with user permission, Service Worker subscription, and server delivery.
+7. Test PWA installation and offline launch on the physical iPhone. Apple documents adding a Safari site to Home Screen [here](https://support.apple.com/en-az/guide/iphone/iph42ab2f3a7/ios).
+8. Choose an HTTPS host with the owner and publish `dist/` only after the destination and upload are approved. No site has been deployed.
+9. Keep the user's data local; use disposable preview/test profiles for QA. Do not claim cloud sync or verified offline support until exercised end-to-end.
 
 ## 10. Scope of the latest user direction
 
-The user asked to finish the app, improve its visual design toward a restrained Apple-inspired style, and prepare the project for handoff/phone use. The visual pass is implemented and checked in desktop/mobile browser viewports. The build has not been published and the phone is not yet installed. No process termination was performed; machine-memory cleanup is outside this project handoff.
+The user asked to simplify the interface, add a personalized A1–C2 course/textbook, account sign-in through major providers, user-authorized AI chat, and configurable morning/evening reminders. The navigation, curriculum, textbook, and rotating reminder text are implemented in this iteration. Real provider auth, account-backed AI allowance, persistent course profiles, and reliable background push are not implemented because their contracts, backend/configuration, and provider registrations are absent. The app preview is open at `http://localhost:4173/`; it is not a public or HTTPS deployment, and iPhone installation is not completed.

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Headphones,
+  GraduationCap,
   Keyboard,
   Languages,
   Layers,
@@ -293,6 +294,9 @@ export function StudyHubScreen() {
           <h1 className="page-title">{dict.study.title}</h1>
           <p className="page-subtitle">{dict.study.subtitle}</p>
         </div>
+        <button type="button" className="btn" onClick={() => setRoute('nmt')}>
+          <GraduationCap size={16} />{dict.nav.nmt}
+        </button>
       </div>
 
       <section className="card">

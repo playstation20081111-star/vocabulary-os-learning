@@ -15,9 +15,12 @@ import {
 } from './services';
 import { usePwaStatus, type PwaStatus } from '@pwa/register';
 import { getLocalDateKey, isReminderDueNow } from '@pwa/reminders';
+import { getStudyReminderMessage } from '@core/study-reminders';
 
 export type AppRoute =
   | 'dashboard'
+  | 'course'
+  | 'textbook'
   | 'library'
   | 'study'
   | 'nmt'
@@ -39,7 +42,10 @@ interface AppContextValue {
   pwa: PwaStatus;
   requestedStudyMode: StudyMode | null;
   setRequestedStudyMode: (mode: StudyMode | null) => void;
+  selectedGrammarLessonId: string | null;
+  setSelectedGrammarLessonId: (id: string | null) => void;
   reminderBannerActive: boolean;
+  reminderMessage: string | null;
   dismissReminderBanner: () => void;
 }
 
@@ -67,6 +73,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [dataVersion, setDataVersion] = useState(0);
   const [requestedStudyMode, setRequestedStudyMode] = useState<StudyMode | null>(null);
   const [reminderBannerActive, setReminderBannerActive] = useState(false);
+  const [reminderMessage, setReminderMessage] = useState<string | null>(null);
+  const [selectedGrammarLessonId, setSelectedGrammarLessonId] = useState<string | null>(null);
 
   const services = useMemo(() => createAppServices(), []);
   const pwa = usePwaStatus();
@@ -162,6 +170,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const checkReminder = () => {
       if (isReminderDueNow(settings.reminders, new Date())) {
         setReminderBannerActive(true);
+        const message = getStudyReminderMessage(settings.uiLanguage, new Date());
+        setReminderMessage(message);
         const todayIso = getLocalDateKey(new Date());
         if (
           typeof window !== 'undefined' &&
@@ -169,13 +179,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           Notification.permission === 'granted'
         ) {
           try {
-            new Notification('Vocabulary OS', {
-              body:
-                settings.uiLanguage === 'uk'
-                  ? 'Час повторити слова та підготуватися до НМТ!'
-                  : settings.uiLanguage === 'en'
-                  ? 'Time for your daily vocabulary & NMT practice!'
-                  : 'Время повторить слова и позаниматься НМТ!',
+            new Notification('AURA ENGLISH', {
+              body: message,
               icon: '/pwa-192x192.png',
             });
           } catch {
@@ -211,7 +216,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       pwa,
       requestedStudyMode,
       setRequestedStudyMode,
+      selectedGrammarLessonId,
+      setSelectedGrammarLessonId,
       reminderBannerActive,
+      reminderMessage,
       dismissReminderBanner,
     }),
     [
@@ -226,7 +234,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       updateSettings,
       pwa,
       requestedStudyMode,
+      selectedGrammarLessonId,
       reminderBannerActive,
+      reminderMessage,
       dismissReminderBanner,
     ]
   );

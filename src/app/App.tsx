@@ -8,6 +8,16 @@ const DashboardScreen = lazy(() =>
     default: module.DashboardScreen,
   }))
 );
+const CourseScreen = lazy(() =>
+  import('@ui/screens/CourseScreen').then((module) => ({
+    default: module.CourseScreen,
+  }))
+);
+const TextbookScreen = lazy(() =>
+  import('@ui/screens/TextbookScreen').then((module) => ({
+    default: module.TextbookScreen,
+  }))
+);
 const LibraryScreen = lazy(() =>
   import('@ui/screens/LibraryScreen').then((module) => ({
     default: module.LibraryScreen,
@@ -44,6 +54,10 @@ function RoutedScreen() {
   switch (route) {
     case 'dashboard':
       return <DashboardScreen />;
+    case 'course':
+      return <CourseScreen />;
+    case 'textbook':
+      return <TextbookScreen />;
     case 'library':
       return <LibraryScreen />;
     case 'study':

@@ -28,3 +28,9 @@ The implementation is on `codex/domain-engine`. The app work and reports are com
 Vocabulary OS is a local-first, three-language (Russian/Ukrainian/English) PWA for learning English vocabulary and preparing for Ukraine's NMT English exam. It uses React 19, TypeScript, Vite/PWA, Dexie/IndexedDB, Zod, and local backup import/export. The target is Windows 11 and iPhone Safari, with real study progress and no fabricated statistics.
 
 The local build and browser routes were checked. Physical iPhone installation, HTTPS publication, and offline-first-load behavior remain to be verified. See [`docs/AI_HANDOFF.md`](docs/AI_HANDOFF.md).
+
+## Latest handoff — 2026-12-19
+
+The primary navigation now has five sections. The Course screen includes a 12-question approximate level check and a goal-focused path through A1–C2; the Textbook contains 49 grammar topics and interactive answer checks. Study reminder copy rotates through 50 localized messages. The preview is open at `http://localhost:4173/`.
+
+Real sign-in, account-backed AI chat, persistent course profiles, independent morning/evening schedules, and background push are still pending. They need approved contract/storage work plus provider or server configuration. Read the Iteration D section in [`docs/HANDOFF.md`](docs/HANDOFF.md) and [`docs/AI_HANDOFF.md`](docs/AI_HANDOFF.md) before continuing. Current verified checks: `npm run typecheck`, `npm test` (31 tests), and `npm run build`; Vite still reports the main chunk above 500 KB.

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   BookOpen,
+  FileUp,
   FolderPlus,
   Pencil,
   Plus,
@@ -307,6 +308,14 @@ export function LibraryScreen() {
           <p className="page-subtitle">{dict.library.subtitle}</p>
         </div>
         <div className="row">
+          <button
+            type="button"
+            className="btn"
+            onClick={() => setRoute('import-export')}
+          >
+            <FileUp size={16} />
+            <span>{dict.nav.importExport}</span>
+          </button>
           <button
             type="button"
             className="btn"

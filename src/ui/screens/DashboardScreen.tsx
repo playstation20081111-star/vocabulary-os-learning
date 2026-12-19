@@ -1,11 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
-  AlertCircle,
   BookOpen,
   Clock,
-  FileUp,
   Flame,
-  GraduationCap,
   Target,
 } from 'lucide-react';
 import type { StatsSummary } from '@contracts/core';
@@ -158,8 +155,7 @@ export function DashboardScreen() {
         <StatTile label={dict.dashboard.accuracy} value={accuracy} icon={<Target size={16} />} />
       </section>
 
-      <div className="grid-2">
-        <section className="card stack">
+      <section className="card stack">
           <h2 className="card-title">{dict.dashboard.todayGoalsTitle}</h2>
 
           <div className="field-group">
@@ -197,42 +193,7 @@ export function DashboardScreen() {
               <div className="progress-fill" style={{ width: `${minPct}%` }} />
             </div>
           </div>
-        </section>
-
-        <section className="card stack">
-          <h2 className="card-title">{dict.dashboard.quickActionsTitle}</h2>
-          <div className="stack" style={{ gap: '10px' }}>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => launchStudyMode('flashcards')}
-            >
-              <BookOpen size={17} />
-              <span>{dict.dashboard.actionStartSrs}</span>
-            </button>
-            <button type="button" className="btn" onClick={() => setRoute('nmt')}>
-              <GraduationCap size={17} />
-              <span>{dict.dashboard.actionStartNmt}</span>
-            </button>
-            <button
-              type="button"
-              className="btn"
-              onClick={() => setRoute('import-export')}
-            >
-              <FileUp size={17} />
-              <span>{dict.dashboard.actionImportWords}</span>
-            </button>
-            <button
-              type="button"
-              className="btn"
-              onClick={() => launchStudyMode('error_review')}
-            >
-              <AlertCircle size={17} />
-              <span>{dict.dashboard.actionReviewMistakes}</span>
-            </button>
-          </div>
-        </section>
-      </div>
+      </section>
 
     </div>
   );
