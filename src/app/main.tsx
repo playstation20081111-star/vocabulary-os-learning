@@ -2,8 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@ui/styles/tokens.css';
 import '@ui/styles/global.css';
-import '@ui/styles/liquid-glass.css';
-import '@ui/styles/aura-surfaces.css';
+import '@ui/styles/base.css';
 import { App } from './App';
 
 const rootElement = document.getElementById('root');
