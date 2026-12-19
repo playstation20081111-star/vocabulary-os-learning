@@ -43,7 +43,15 @@ import { useApp } from './ServicesContext';
 export interface AuthErrorInfo {
   code: string;
   message: string;
-  kind: 'provider_disabled' | 'popup_blocked' | 'invalid_credentials' | 'email_in_use' | 'weak_password' | 'network' | 'unknown';
+  kind:
+    | 'provider_disabled'
+    | 'unauthorized_domain'
+    | 'popup_blocked'
+    | 'invalid_credentials'
+    | 'email_in_use'
+    | 'weak_password'
+    | 'network'
+    | 'unknown';
 }
 
 export interface PendingGuestMerge {
@@ -98,10 +106,12 @@ function mapFirebaseAuthError(error: unknown): AuthErrorInfo {
       : 'auth/unknown';
   const rawMessage = error instanceof Error ? error.message : String(error);
 
+  if (code === 'auth/unauthorized-domain') {
+    return { code, message: rawMessage, kind: 'unauthorized_domain' };
+  }
   if (
     code === 'auth/operation-not-allowed' ||
-    code === 'auth/unauthorized-domain' ||
-    code === 'auth/invalid-credential' && rawMessage.includes('apple')
+    (code === 'auth/invalid-credential' && rawMessage.includes('apple'))
   ) {
     return { code, message: rawMessage, kind: 'provider_disabled' };
   }
@@ -317,17 +327,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [authReady, storageReady, user, pwa.isOffline, dataVersion, pendingGuestMerge, services.storage]);
 
-  // Update offline status reactively
+  // Update offline status reactively and auto-sync when reconnecting online
+  const wasOfflineRef = useRef(pwa.isOffline);
   useEffect(() => {
+    const wasOffline = wasOfflineRef.current;
+    wasOfflineRef.current = pwa.isOffline;
+
     if (pwa.isOffline) {
       setSyncState('offline');
-    } else if (user) {
-      if (!user.emailVerified) setSyncState('unverified');
-      else if (syncState === 'offline') setSyncState('local');
+      return;
+    }
+    if (user) {
+      if (!user.emailVerified) {
+        setSyncState('unverified');
+      } else if (wasOffline || syncState === 'offline') {
+        if (storageReady && !pendingGuestMerge) {
+          void syncNow();
+        } else {
+          setSyncState('local');
+        }
+      }
     } else {
       setSyncState('local');
     }
-  }, [pwa.isOffline, user, syncState]);
+  }, [pwa.isOffline, user, syncState, storageReady, pendingGuestMerge, syncNow]);
 
   const confirmGuestMerge = useCallback(async () => {
     if (!pendingGuestMerge || !services.storage) return;

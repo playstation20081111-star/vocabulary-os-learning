@@ -8,6 +8,16 @@ import {
 import type { IVocabularyStorage, BulkUpsertResult, DailyProgressDelta } from '../contracts/storage';
 import type { VocabFilterQuery } from '../contracts/core';
 import { createCoreServices } from '../core';
+import {
+  applyCourseSnapshot,
+  clearCourseData,
+  getCoursePlan,
+  getLocalProfile,
+  listCompletedCourseUnits,
+  listCourseCheckpoints,
+  listOfficialAttempts,
+  mergeCourseSnapshot,
+} from './course-progress';
 
 class VocabularyDatabase extends Dexie {
   decks!: Table<Deck, string>;
@@ -37,7 +47,11 @@ class VocabularyDatabase extends Dexie {
 const valid = <T>(schema: { parse(value: unknown): T }, value: unknown): T => schema.parse(value);
 const id = (): string => globalThis.crypto?.randomUUID?.() ?? `id-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-export function createVocabularyStorage(databaseName = 'vocabulary-os'): IVocabularyStorage {
+export function createVocabularyStorage(
+  databaseName = 'vocabulary-os',
+  options?: { includeCourseStorage?: boolean }
+): IVocabularyStorage {
+  const includeCourse = options?.includeCourseStorage ?? databaseName === 'vocabulary-os';
   const db = new VocabularyDatabase(databaseName);
   const filter = createCoreServices().filter;
   async function allEntries(): Promise<VocabEntry[]> { return (await db.entries.toArray()).map(value => valid(VocabEntrySchema, value)); }
@@ -157,10 +171,20 @@ export function createVocabularyStorage(databaseName = 'vocabulary-os'): IVocabu
     async saveSettings(settings) { await db.settings.put(valid(UserSettingsSchema, settings)); },
     async exportBackupBundle(nowIso = new Date().toISOString()) {
       const settings = await this.getSettings();
+      const course = includeCourse
+        ? {
+            completed: await listCompletedCourseUnits(),
+            checkpoints: await listCourseCheckpoints(),
+            examAttempts: await listOfficialAttempts(),
+            plan: await getCoursePlan(),
+            profile: await getLocalProfile(),
+          }
+        : undefined;
       return valid(BackupBundleSchema, { schemaVersion: 1, app: 'vocabulary-os', exportedAt: nowIso, decks: await this.listDecks(), entries: await allEntries(),
         reviewLogs: (await db.reviewLogs.toArray()).map(v => valid(ReviewLogSchema, v)), studySessions: (await db.studySessions.toArray()).map(v => valid(StudySessionSchema, v)),
         mistakeRecords: (await db.mistakeRecords.toArray()).map(v => valid(MistakeRecordSchema, v)), nmtAttempts: (await db.nmtAttempts.toArray()).map(v => valid(NmtAttemptSchema, v)),
-        dailyProgress: (await db.dailyProgress.toArray()).map(v => valid(DailyProgressSchema, v)), settings });
+        dailyProgress: (await db.dailyProgress.toArray()).map(v => valid(DailyProgressSchema, v)), settings,
+        ...(course ? { course } : {}) });
     },
     async restoreBackupBundle(bundle, mode) {
       const data = valid(BackupBundleSchema, bundle);
@@ -174,9 +198,21 @@ export function createVocabularyStorage(databaseName = 'vocabulary-os'): IVocabu
         }
         await db.settings.put(data.settings);
       });
+      if (includeCourse && data.course) {
+        if (mode === 'replace') {
+          await applyCourseSnapshot(data.course);
+        } else {
+          await mergeCourseSnapshot(data.course);
+        }
+      }
     },
-    async clearAllData() { await db.transaction('rw', [db.decks, db.entries, db.reviewLogs, db.studySessions, db.mistakeRecords, db.nmtAttempts, db.dailyProgress, db.settings], async () => {
-      await Promise.all([db.decks.clear(), db.entries.clear(), db.reviewLogs.clear(), db.studySessions.clear(), db.mistakeRecords.clear(), db.nmtAttempts.clear(), db.dailyProgress.clear(), db.settings.clear()]); await db.settings.put(DEFAULT_USER_SETTINGS);
-    }); },
+    async clearAllData() {
+      await db.transaction('rw', [db.decks, db.entries, db.reviewLogs, db.studySessions, db.mistakeRecords, db.nmtAttempts, db.dailyProgress, db.settings], async () => {
+        await Promise.all([db.decks.clear(), db.entries.clear(), db.reviewLogs.clear(), db.studySessions.clear(), db.mistakeRecords.clear(), db.nmtAttempts.clear(), db.dailyProgress.clear(), db.settings.clear()]); await db.settings.put(DEFAULT_USER_SETTINGS);
+      });
+      if (includeCourse) {
+        await clearCourseData();
+      }
+    },
   };
 }

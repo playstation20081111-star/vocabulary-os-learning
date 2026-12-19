@@ -20,7 +20,7 @@ import { ConfirmSheet } from '@ui/components/ConfirmSheet';
 
 export function AccountScreen() {
   const { language } = useI18n();
-  const { setRoute, streak } = useApp();
+  const { setRoute, streak, dataVersion, refreshData } = useApp();
   const {
     user,
     syncState,
@@ -55,12 +55,13 @@ export function AccountScreen() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [dataVersion]);
 
   async function saveProfile() {
     try {
       await saveLocalProfile({ id: 'local', name });
       setStatus('saved');
+      refreshData();
     } catch {
       setStatus('error');
     }

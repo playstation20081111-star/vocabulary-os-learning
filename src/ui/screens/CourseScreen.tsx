@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, Check, ChevronDown, SlidersHorizontal, Sparkles } from 'lucide-react';
 import type { CefrLevel } from '@contracts/models';
 import {
@@ -21,7 +21,15 @@ import { CourseProgressTransfer } from '@ui/components/CourseProgressTransfer';
 const GOALS: readonly CourseGoal[] = ['balanced', 'conversation', 'nmt', 'work'];
 
 export function CourseScreen() {
-  const { setRoute, setSelectedGrammarLessonId, selectedCourseUnitId, setSelectedCourseUnitId } = useApp();
+  const {
+    setRoute,
+    setSelectedGrammarLessonId,
+    selectedCourseUnitId,
+    setSelectedCourseUnitId,
+    dataVersion,
+    refreshData,
+    updateSettings,
+  } = useApp();
   const { language } = useI18n();
   const copy = getCourseCopy(language);
   const [startLevel, setStartLevel] = useState<CefrLevel>('A1');
@@ -38,16 +46,19 @@ export function CourseScreen() {
   const [planReady, setPlanReady] = useState(false);
   const [planError, setPlanError] = useState(false);
   const [openTool, setOpenTool] = useState<'none' | 'placement' | 'plan'>('none');
+  const hydratedPlanKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     let active = true;
     void getCoursePlan()
       .then((plan) => {
         if (!active) return;
+        hydratedPlanKeyRef.current = `${plan.startLevel}:${plan.targetLevel}:${plan.goal}`;
         setStartLevel(plan.startLevel);
         setTargetLevel(plan.targetLevel);
         setGoal(plan.goal);
         setPlanReady(true);
+        setPlanError(false);
       })
       .catch(() => {
         if (active) setPlanError(true);
@@ -55,14 +66,21 @@ export function CourseScreen() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [dataVersion]);
 
   useEffect(() => {
     if (!planReady) return;
+    const planKey = `${startLevel}:${targetLevel}:${goal}`;
+    if (hydratedPlanKeyRef.current === planKey) return;
+    hydratedPlanKeyRef.current = planKey;
+
     let active = true;
     void saveCoursePlan({ id: 'current', startLevel, targetLevel, goal })
       .then(() => {
-        if (active) setPlanError(false);
+        if (!active) return;
+        setPlanError(false);
+        updateSettings({});
+        refreshData();
       })
       .catch(() => {
         if (active) setPlanError(true);
@@ -70,19 +88,19 @@ export function CourseScreen() {
     return () => {
       active = false;
     };
-  }, [planReady, startLevel, targetLevel, goal]);
+  }, [planReady, startLevel, targetLevel, goal, updateSettings, refreshData]);
 
-  const reloadProgress = () => {
+  const reloadProgress = useCallback(() => {
     void listCompletedCourseUnits()
       .then((rows) => {
         setCompleted(rows.map((row) => row.unitId));
         setProgressError(false);
       })
       .catch(() => setProgressError(true));
-  };
+  }, []);
   useEffect(() => {
     reloadProgress();
-  }, []);
+  }, [reloadProgress, dataVersion]);
 
   const path = useMemo(
     () => getCoursePath(startLevel, targetLevel, goal),

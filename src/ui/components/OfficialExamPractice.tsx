@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { OFFICIAL_EXAMS, gradeOfficialExam, officialExamChoices, type OfficialExam } from '@core/official-exams';
 import { listOfficialAttempts, saveOfficialAttempt, type OfficialAttempt } from '@app/course-progress';
+import { useApp } from '@app/ServicesContext';
 import { useI18n } from '@ui/i18n';
 
 const copy = {
@@ -16,6 +17,7 @@ function duration(seconds: number) {
 
 export function OfficialExamPractice() {
   const { language } = useI18n();
+  const { dataVersion, refreshData } = useApp();
   const t = copy[language];
   const [exam, setExam] = useState<OfficialExam | null>(null);
   const [started, setStarted] = useState(0);
@@ -29,7 +31,7 @@ export function OfficialExamPractice() {
   const [error, setError] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => { void listOfficialAttempts().then(setHistory).catch(() => undefined); }, []);
+  useEffect(() => { void listOfficialAttempts().then(setHistory).catch(() => undefined); }, [dataVersion]);
   useEffect(() => {
     if (!exam || result) return;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -54,6 +56,7 @@ export function OfficialExamPractice() {
       await saveOfficialAttempt(attempt);
       setResult(attempt);
       setHistory(current => [attempt, ...current]);
+      refreshData();
     } catch { setError(true); } finally { setSaving(false); }
   };
   if (exam && result) return <section className="card stack">

@@ -1,49 +1,74 @@
-# DEPLOYMENT.md — Запуск и установка Vocabulary OS
+# DEPLOYMENT.md — Запуск, публикация и установка Vocabulary OS (AURA ENGLISH)
 
-## Локальный запуск на Windows
+## 1. Локальный запуск на Windows 11
 
-Из корня проекта:
+Требуется **Node.js 20+** и `npm`.
 
+### Режим разработки (рекомендуется для входа через Google OAuth)
 ```powershell
 npm install
-npm run build
-npm run preview -- --host 127.0.0.1
+npm run dev
 ```
+Откройте `http://localhost:3000/`.
+- Dev-сервер слушает `localhost:3000` (без `allowedHosts: true` для защиты от DNS-rebinding).
+- Используйте именно `localhost`, а не `127.0.0.1`: Firebase Authentication по умолчанию разрешает OAuth-вход с `localhost`, тогда как на `127.0.0.1` без добавления в Firebase Console возникает `auth/unauthorized-domain`.
 
-Production preview открывается по адресу `http://127.0.0.1:4173/`. Он подходит для локальной проверки на ПК. Адрес localhost на ПК не открывает приложение на iPhone: для телефона нужен доступный с него HTTPS-адрес.
-
-### Временный просмотр на телефоне в одной Wi-Fi сети
-
-Для показа интерфейса без публикации запустите preview с прослушиванием LAN-интерфейсов:
-
+### Production preview и проверка PWA
 ```powershell
+npm run build
+npm run preview
+```
+Откройте `http://localhost:4173/`.
+
+### Временный просмотр в одной Wi-Fi сети (только UI, без OAuth и PWA-установки)
+```powershell
+npm run dev:lan
+# или для preview:
 npm run preview -- --host 0.0.0.0
 ```
+При необходимости прокси/туннеля передайте разрешённые хосты явно:
+```powershell
+$env:VITE_ALLOWED_HOSTS="example.trycloudflare.com"
+npm run dev:lan
+```
 
-На iPhone откройте `http://<LAN-IP-компьютера>:4173/`; оба устройства должны быть в одной Wi-Fi сети. Если Windows Firewall блокирует соединение, не отключайте защиту целиком — разрешите только локальное соединение для Node/Vite вручную. Этот HTTP-предпросмотр нужен только для просмотра UI: Service Worker и офлайн PWA требуют защищённый HTTPS origin.
+---
 
-## Публикация статического сайта
+## 2. Настройка Firebase (для облачной синхронизации и входа)
 
-В проекте есть сборка Vite в `dist/` и `vercel.json`. Публичная версия ещё не размещена.
+Конфигурация клиента находится в `firebase-applet-config.json`, правила безопасности — в `firestore.rules`.
+Перед использованием входа на опубликованном домене владелец проекта Firebase (`gen-lang-client-0170671741`) должен в Firebase Console:
+1. В **Authentication → Settings → Authorized domains** добавить опубликованный HTTPS-домен (например, `<project>.pages.dev` или `<project>.vercel.app`, а при необходимости локальной отладки по IP — `127.0.0.1`).
+2. В **Authentication → Sign-in method** убедиться, что включены **Google** и **Email/Password** (а **Apple** — только при наличии платного Apple Developer Program).
+3. Опубликовать правила безопасности `firestore.rules` в Cloud Firestore (база `ai-studio-vocabularyoslear-1227e903-0a5d-48cf-b95c-286fd7683339`).
 
-Рекомендуемый вариант для статической PWA — Cloudflare Pages Free. Статические запросы бесплатны, на бесплатном плане предусмотрено до 500 сборок в месяц. Функции учитываются отдельно по лимитам Workers. Доступность без перебоев не гарантируется. См. [тарифы функций](https://developers.cloudflare.com/pages/functions/pricing/), [лимиты Pages](https://developers.cloudflare.com/pages/platform/limits/) и [настройку сборки](https://developers.cloudflare.com/pages/configuration/build-configuration/).
+---
 
-Для публикации в кабинете Cloudflare Pages выберите репозиторий и ветку `codex/domain-engine`, задайте команду `npm run build` и каталог `dist`. После сборки откройте выданный HTTPS-адрес на iPhone и проверьте установку и запуск без сети. Для прямой загрузки соберите проект локально и загрузите содержимое `dist` через кабинет Pages. Публикация пока не выполнена. Нужен доступ к кабинету Cloudflare. Для входа, синхронизации и фоновых уведомлений потребуются отдельные серверные функции.
+## 3. Бесплатный HTTPS-хостинг (без App Store)
 
-Для Vercel в проекте предусмотрен `vercel.json`; конфигурация не доказывает, что приложение уже опубликовано или проверено на этом хосте.
+### Вариант A: Cloudflare Pages (рекомендуется)
+1. Подключите репозиторий в Cloudflare Dashboard → **Workers & Pages** → **Pages**.
+2. Укажите:
+   - **Build command**: `npm run build`
+   - **Build output directory**: `dist`
+3. После деплоя добавьте выданный домен `*.pages.dev` в **Firebase Console → Authorized domains**.
 
-## Добавление на экран iPhone
+### Вариант B: Vercel
+В репозитории подготовлен `vercel.json` с fallback на `index.html` и заголовками для `sw.js` и `manifest.webmanifest`. Выберите **Vite**, Build Command `npm run build`, Output Directory `dist`, затем добавьте домен `*.vercel.app` в **Firebase Console → Authorized domains**.
 
-Apple описывает установку сайта через Safari: открыть сайт, выбрать Share/«Поделиться», затем Add to Home Screen/«На экран Домой»; доступен режим Open as Web App. Инструкция: [Apple Support — Turn a website into an app in Safari on iPhone](https://support.apple.com/en-az/guide/iphone/iphea86e5236/26/ios/26).
+---
 
-USB-кабель сам по себе не публикует сайт и не заменяет эту установку. Сначала нужен HTTPS-адрес, доступный на iPhone; затем владелец добавляет сайт через Safari. После публикации отдельно проверить установку и офлайн-запуск на физическом устройстве. Сборка Service Worker сама по себе не подтверждает работу офлайн.
+## 4. Установка на iPhone 17 Pro (iOS Safari)
 
-## Резервная копия и перенос данных
+1. Откройте опубликованный **HTTPS-адрес** в **Safari** на iPhone 17 Pro.
+2. Нажмите **«Поделиться»** (квадрат со стрелкой вверх) на нижней панели.
+3. Выберите **«На экран Домой» (Add to Home Screen)** и подтвердите.
+4. Приложение откроется в полноэкранном режиме (`standalone`) и будет сохранять словарь, курс и прогресс локально в IndexedDB (а при подтверждённом входе в аккаунт — синхронизировать с Firestore при наличии сети).
 
-Приложение хранит словарь и прогресс локально; облачная синхронизация не реализована. Для переноса используйте экран «Импорт»:
+---
 
-1. На исходном устройстве создайте полный JSON-бэкап.
-2. Передайте файл на другое устройство разрешённым способом.
-3. На целевом устройстве импортируйте резервную копию и проверьте состав данных.
+## 5. Резервное копирование и перенос данных
 
-Проверяйте экспорт и восстановление перед тем, как полагаться на копию как на единственный экземпляр данных.
+1. Откройте **Импорт** → **Экспорт и копия** → **«Полный бэкап (.json)»**.
+2. Файл `vocabulary-os-backup-YYYY-MM-DD.json` включает словари, карточки, историю повторений, ошибки, попытки НМТ, дневной прогресс, настройки, а также прогресс курса A1–C2, чекпоинты, план курса, попытки официальных экзаменов и локальный профиль.
+3. На другом устройстве импортируйте этот `.json` файл во вкладке **Импорт** в режиме **Merge** (объединить) или **Replace** (заменить).

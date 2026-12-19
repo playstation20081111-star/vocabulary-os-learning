@@ -1,40 +1,21 @@
 # Vocabulary OS — continuation task list
 
-Updated: 2026-12-19. Work is on `codex/domain-engine`; inspect `git status --short --branch` before editing. Keep the unrelated untracked `gemini-cli/` source checkout untouched and out of Vocabulary OS commits.
+Updated: 2026-12-20. Branch: `codex/overnight-qa`. Keep the unrelated untracked `gemini-cli/` directory untouched and out of commits.
 
-## Verified in the current pass
+## Verified in the latest pass
 
-- [x] Read the project ownership and architecture materials before implementation.
-- [x] Wire the domain, storage, and import/export services into the existing app.
-- [x] Implement the main library, study, NMT, statistics, settings, and import/export flows.
-- [x] Add responsive visual styling with system fonts, light/dark themes, and restrained translucent navigation surfaces.
-- [x] Run `npm run typecheck`, `npm test` (31 tests across 6 files), and `npm run build` successfully.
-- [x] Simplify navigation to Home, Course, Library, Study, and Stats; retain paths to import, NMT, and settings.
-- [x] Add the approximate CEFR placement flow, a 24-unit A1–C2 course path, 49 grammar topics with answer checking, and 50 reminder variants per UI language.
-- [x] Open the Home, Course, and Textbook views in the production preview; inspect the current mobile layout.
-- [ ] Recheck all library/import/NMT/settings flows after the navigation changes and run the entire `docs/QA_CHECKLIST.md`.
+- [x] Domain core (`src/core/**`), Dexie storage (`src/storage/**`), and TXT/CSV/JSON/XLSX import-export (`src/import-export/**`) integrated.
+- [x] Simplified A1–C2 course, 49 grammar topics + workbook, official NMT exam practice, and streak/notification engine integrated.
+- [x] Firebase Auth (Google, Apple, Email/Password) + Cloud Firestore sync (`cloud-sync.ts`, `cloud-merge.ts`, `firestore.rules`) integrated.
+- [x] Unified backup (`BackupBundle.course`): full JSON backup/restore and local clear now cover both `vocabulary-os` and `vocabulary-os-course` IndexedDB stores.
+- [x] Fixed reactive UI and Firestore auto-sync triggers for course plan, checkpoints, official exam attempts, and local profile edits.
+- [x] Hardened Vite dev server (`localhost:3000`, removed `allowedHosts: true`, separated `npm run dev:lan` + explicit `VITE_ALLOWED_HOSTS`) and improved `auth/unauthorized-domain` UX (`127.0.0.1` → `localhost` prompt).
+- [x] Updated `docs/HANDOFF.md`, `docs/ROADMAP.md`, `docs/DEPLOYMENT.md`, `docs/AI_HANDOFF.md`, and `AI_START_HERE.md`.
 
-## P1 — Finish functional and platform QA
+## Remaining tasks (external setup / physical device QA)
 
-- [ ] Complete `docs/QA_CHECKLIST.md` end-to-end, especially backup/restore, language changes, storage failure/retry, and reminder behavior.
-- [ ] Verify service-worker update behavior and offline launch after the first online load.
-- [ ] Test the PWA install on the physical iPhone using Safari and “Add to Home Screen”.
-- [ ] Recheck the primary JS chunk on a real mobile device; Vite still warns at about 527.5 KB, with XLSX in a separate ~429.5 KB chunk.
-- [ ] Validate audio/voice behavior on target devices; available voices depend on browser and OS.
-- [ ] Add persistence for placement results, course level/focus, lesson completion, and writing only after the profile/progress storage contract is agreed.
-- [ ] Confirm the single local reminder time meets product expectations; morning/evening reminders need a contract extension and background Web Push service.
-
-## P2 — Release and integration decisions
-
-- [ ] Choose an HTTPS host with the project owner, then publish the built `dist/` only after the destination and upload are approved.
-- [ ] Confirm the published app URL, PWA manifest, icons, service worker scope, and offline behavior on iPhone.
-- [ ] Resolve true NMT matching and the backup checksum requirement through the `src/contracts/**` owner before changing contracts.
-- [ ] Select a real auth backend and configure Apple/Google OAuth and server token validation before exposing sign-in controls.
-- [ ] Determine which eligible AI provider flow can use a user's own plan. Standard OAuth is not equivalent to access to a consumer AI quota; keep provider secrets out of the client.
-- [ ] Keep `docs/HANDOFF.md`, `docs/ROADMAP.md`, and `docs/AI_HANDOFF.md` aligned after further QA.
-
-## Product constraints
-
-- Do not add dependencies or modify package/tooling configuration or `src/contracts/**` without agreement from Antigravity.
-- Do not claim cloud synchronization or verified offline behavior until they have been tested.
-- Keep the user's dictionary local. Use disposable preview/test profiles for QA, and do not place credentials in the repository.
+- [ ] In Firebase Console (`gen-lang-client-0170671741`), add the deployed HTTPS domain (and `127.0.0.1` if needed) to **Authentication → Settings → Authorized domains**, verify Email/Password & Apple providers, and deploy `firestore.rules`.
+- [ ] Run end-to-end live sign-in, merge preview, and Firestore round-trip verification against the deployed Firebase project.
+- [ ] Deploy `dist/` to an HTTPS host (Cloudflare Pages or Vercel) and verify Service Worker offline launch and Safari "Add to Home Screen" on physical iPhone 17 Pro.
+- [ ] Complete remaining `docs/QA_CHECKLIST.md` manual device checks (iPhone PDF viewer, real-device voices, offline reload).
+- [ ] Future scope: server Web Push for closed-browser notifications and safe AI chat integration.

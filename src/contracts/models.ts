@@ -315,6 +315,61 @@ export const UserSettingsSchema = z.object({
 });
 export type UserSettings = z.infer<typeof UserSettingsSchema>;
 
+export const CourseProgressRecordSchema = z.object({
+  unitId: z.string().min(1),
+  completedAt: z.string().min(1),
+});
+export type CourseProgressRecord = z.infer<typeof CourseProgressRecordSchema>;
+
+export const CourseCheckpointRecordSchema = z.object({
+  unitId: z.string().min(1),
+  step: z.number().int().min(0).max(500),
+  updatedAt: z.string().min(1),
+});
+export type CourseCheckpointRecord = z.infer<typeof CourseCheckpointRecordSchema>;
+
+export const CourseGoalSchema = z.enum(['balanced', 'conversation', 'nmt', 'work']);
+export type CourseGoalKind = z.infer<typeof CourseGoalSchema>;
+
+export const CoursePlanRecordSchema = z
+  .object({
+    id: z.literal('current'),
+    startLevel: CefrLevelSchema,
+    targetLevel: CefrLevelSchema,
+    goal: CourseGoalSchema,
+  })
+  .refine(
+    (plan) =>
+      CefrLevelSchema.options.indexOf(plan.targetLevel) >=
+      CefrLevelSchema.options.indexOf(plan.startLevel)
+  );
+export type CoursePlanRecord = z.infer<typeof CoursePlanRecordSchema>;
+
+export const OfficialAttemptRecordSchema = z.object({
+  id: z.string().min(1),
+  examId: z.string().min(1),
+  startedAt: z.string().min(1),
+  completedAt: z.string().min(1),
+  score: z.number().int().min(0),
+  total: z.number().int().positive(),
+});
+export type OfficialAttemptRecord = z.infer<typeof OfficialAttemptRecordSchema>;
+
+export const LocalProfileRecordSchema = z.object({
+  id: z.literal('local'),
+  name: z.string().trim().max(60),
+});
+export type LocalProfileRecord = z.infer<typeof LocalProfileRecordSchema>;
+
+export const CourseBackupBundleSchema = z.object({
+  completed: z.array(CourseProgressRecordSchema),
+  checkpoints: z.array(CourseCheckpointRecordSchema),
+  examAttempts: z.array(OfficialAttemptRecordSchema),
+  plan: CoursePlanRecordSchema,
+  profile: LocalProfileRecordSchema.nullable().optional(),
+});
+export type CourseBackupBundle = z.infer<typeof CourseBackupBundleSchema>;
+
 export const BackupBundleSchema = z.object({
   schemaVersion: z.literal(1),
   app: z.literal('vocabulary-os'),
@@ -327,6 +382,7 @@ export const BackupBundleSchema = z.object({
   nmtAttempts: z.array(NmtAttemptSchema),
   dailyProgress: z.array(DailyProgressSchema),
   settings: UserSettingsSchema,
+  course: CourseBackupBundleSchema.optional(),
 });
 export type BackupBundle = z.infer<typeof BackupBundleSchema>;
 

@@ -230,7 +230,10 @@ export function CourseLessonRunner({
     let active = true;
     void saveCourseCheckpoint(unit.id, step)
       .then(() => {
-        if (active) setCheckpointError(false);
+        if (active) {
+          setCheckpointError(false);
+          if (step > 0) refreshData();
+        }
       })
       .catch(() => {
         if (active) setCheckpointError(true);
@@ -238,7 +241,7 @@ export function CourseLessonRunner({
     return () => {
       active = false;
     };
-  }, [restored, finished, unit.id, step, retryCheckpoint]);
+  }, [restored, finished, unit.id, step, retryCheckpoint, refreshData]);
 
   const grammarLesson =
     lessonStep >= 0 && lessonStep < grammar.length * 2 && lessonStep % 2 === 0

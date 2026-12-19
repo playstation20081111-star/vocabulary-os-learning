@@ -28,6 +28,7 @@ export function AuthSheet() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isUnauthorizedDomain, setIsUnauthorizedDomain] = useState(false);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -41,7 +42,23 @@ export function AuthSheet() {
 
   if (!authSheetOpen) return null;
 
+  const isLoopbackIp =
+    typeof window !== 'undefined' && window.location.hostname === '127.0.0.1';
+  const localhostUrl =
+    typeof window !== 'undefined' && isLoopbackIp
+      ? `${window.location.protocol}//localhost${window.location.port ? `:${window.location.port}` : ''}${window.location.pathname}${window.location.search}${window.location.hash}`
+      : null;
+
   const translateAuthError = (err: AuthErrorInfo, provider: 'google' | 'apple' | 'email') => {
+    if (err.kind === 'unauthorized_domain') {
+      setIsUnauthorizedDomain(true);
+      const host = typeof window !== 'undefined' ? window.location.host : '';
+      const base = isLoopbackIp
+        ? copy.auth.unauthorizedDomainLocalhostHint
+        : copy.auth.unauthorizedDomainNotice;
+      return host ? `${base} (${host})` : base;
+    }
+    setIsUnauthorizedDomain(false);
     if (err.kind === 'provider_disabled') {
       if (provider === 'apple') return copy.auth.appleSetupNotice;
       if (provider === 'email') return copy.auth.emailSetupNotice;
@@ -58,6 +75,7 @@ export function AuthSheet() {
   async function handleGoogle() {
     setBusy(true);
     setErrorMsg(null);
+    setIsUnauthorizedDomain(false);
     setInfoMsg(null);
     const err = await signInWithGoogle();
     if (err) setErrorMsg(translateAuthError(err, 'google'));
@@ -67,6 +85,7 @@ export function AuthSheet() {
   async function handleApple() {
     setBusy(true);
     setErrorMsg(null);
+    setIsUnauthorizedDomain(false);
     setInfoMsg(null);
     const err = await signInWithApple();
     if (err) setErrorMsg(translateAuthError(err, 'apple'));
@@ -77,6 +96,7 @@ export function AuthSheet() {
     e.preventDefault();
     setBusy(true);
     setErrorMsg(null);
+    setIsUnauthorizedDomain(false);
     setInfoMsg(null);
     if (tab === 'signin') {
       const err = await signInWithEmail(email, password);
@@ -240,9 +260,16 @@ export function AuthSheet() {
           )}
 
           {errorMsg && (
-            <div className="glass-alert danger" role="alert">
-              <AlertCircle size={18} style={{ flexShrink: 0, marginTop: 1 }} />
-              <span>{errorMsg}</span>
+            <div className="glass-alert danger" role="alert" style={{ flexDirection: 'column', gap: 10 }}>
+              <div className="row" style={{ gap: 8, alignItems: 'flex-start' }}>
+                <AlertCircle size={18} style={{ flexShrink: 0, marginTop: 1 }} />
+                <span>{errorMsg}</span>
+              </div>
+              {isUnauthorizedDomain && localhostUrl && (
+                <a className="btn btn-secondary btn-sm" href={localhostUrl} style={{ alignSelf: 'flex-start' }}>
+                  {copy.auth.openLocalhostButton}
+                </a>
+              )}
             </div>
           )}
 

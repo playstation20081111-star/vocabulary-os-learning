@@ -1,6 +1,8 @@
 # Vocabulary OS — full project handoff
 
-Updated: 2026-12-19 (Europe/Kyiv)
+Updated: 2026-12-20 (Europe/Kyiv)
+
+> Note: This document summarizes the project snapshot; see [`docs/HANDOFF.md`](HANDOFF.md) and [`AI_TASKS.md`](../AI_TASKS.md) for the latest 2026-12-20 changes on `codex/overnight-qa` (Firebase Auth/Firestore sync, unified backup with course progress, course sync reactivity fixes, `auth/unauthorized-domain` handling, and `vite.config.ts` dev-server/allowedHosts hardening).
 
 ## 1. Project purpose
 

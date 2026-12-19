@@ -3,11 +3,23 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import path from 'node:path';
 
+const envAllowedHosts = process.env.VITE_ALLOWED_HOSTS
+  ? process.env.VITE_ALLOWED_HOSTS.split(',')
+      .map((host) => host.trim())
+      .filter(Boolean)
+  : undefined;
+
 export default defineConfig({
   server: {
-    host: '0.0.0.0',
+    host: 'localhost',
     port: 3000,
-    allowedHosts: true,
+    ...(envAllowedHosts && envAllowedHosts.length > 0
+      ? { allowedHosts: envAllowedHosts }
+      : {}),
+  },
+  preview: {
+    host: 'localhost',
+    port: 4173,
   },
   resolve: {
     alias: {

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { exportCourseProgress, mergeCourseProgress } from '@app/course-progress';
+import { useApp } from '@app/ServicesContext';
 import { useI18n } from '@ui/i18n';
 
 const copy = {
@@ -10,6 +11,7 @@ const copy = {
 
 export function CourseProgressTransfer({ onImported }: { onImported: () => void }) {
   const { language } = useI18n();
+  const { refreshData } = useApp();
   const t = copy[language];
   const input = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState('');
@@ -33,7 +35,7 @@ export function CourseProgressTransfer({ onImported }: { onImported: () => void 
         const file = event.target.files?.[0];
         event.target.value = '';
         if (!file) return;
-        void file.text().then(mergeCourseProgress).then(() => { setMessage(t.success); onImported(); }).catch(() => setMessage(t.error));
+        void file.text().then(mergeCourseProgress).then(() => { setMessage(t.success); refreshData(); onImported(); }).catch(() => setMessage(t.error));
       }} />
     </div>
     {message && <p role="status">{message}</p>}

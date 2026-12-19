@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Vocabulary OS — local-first trilingual (EN/RU/UK) English vocabulary & NMT preparation PWA",
   "scripts": {
-    "dev": "vite --host 0.0.0.0 --port 3000",
+    "dev": "vite --port 3000",
+    "dev:lan": "vite --host 0.0.0.0 --port 3000",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",

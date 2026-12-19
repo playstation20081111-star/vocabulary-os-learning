@@ -113,31 +113,101 @@ const CourseBackupSchema = z.object({
   completed: z.array(CourseProgressSchema).max(10000),
   plan: CoursePlanSchema.optional(),
   checkpoints: z.array(CheckpointSchema).max(10000).optional(),
+  examAttempts: z.array(OfficialAttemptSchema).max(10000).optional(),
+  profile: LocalProfileSchema.nullable().optional(),
 });
 
 export async function exportCourseProgress(): Promise<string> {
-  return JSON.stringify({ version: 1, completed: await listCompletedCourseUnits(), plan: await getCoursePlan(), checkpoints: await getDatabase().checkpoints.toArray() }, null, 2);
+  return JSON.stringify(
+    {
+      version: 1,
+      completed: await listCompletedCourseUnits(),
+      plan: await getCoursePlan(),
+      checkpoints: await getDatabase().checkpoints.toArray(),
+      examAttempts: await listOfficialAttempts(),
+      profile: await getLocalProfile(),
+    },
+    null,
+    2
+  );
+}
+
+export async function mergeCourseSnapshot(snapshot: {
+  completed: CourseProgress[];
+  checkpoints: CourseCheckpoint[];
+  examAttempts: OfficialAttempt[];
+  plan?: CoursePlan;
+  profile?: LocalProfile | null;
+}): Promise<void> {
+  const db = getDatabase();
+  await db.transaction(
+    'rw',
+    [db.completed, db.checkpoints, db.examAttempts, db.plans, db.profiles],
+    async () => {
+      if (snapshot.plan) {
+        const existingPlan = await db.plans.get('current');
+        if (!existingPlan) {
+          await db.plans.put(CoursePlanSchema.parse(snapshot.plan));
+        }
+      }
+      for (const row of snapshot.completed) {
+        const parsed = CourseProgressSchema.parse(row);
+        const existing = await db.completed.get(parsed.unitId);
+        if (!existing || Date.parse(parsed.completedAt) > Date.parse(existing.completedAt)) {
+          await db.completed.put(parsed);
+        }
+        await db.checkpoints.delete(parsed.unitId);
+      }
+      for (const cp of snapshot.checkpoints) {
+        const parsed = CheckpointSchema.parse(cp);
+        if (await db.completed.get(parsed.unitId)) continue;
+        const existing = await db.checkpoints.get(parsed.unitId);
+        if (!existing || Date.parse(parsed.updatedAt) > Date.parse(existing.updatedAt)) {
+          await db.checkpoints.put(parsed);
+        }
+      }
+      for (const attempt of snapshot.examAttempts) {
+        const parsed = OfficialAttemptSchema.parse(attempt);
+        if (!(await db.examAttempts.get(parsed.id))) {
+          await db.examAttempts.put(parsed);
+        }
+      }
+      if (snapshot.profile?.name?.trim()) {
+        const existingProfile = await db.profiles.get('local');
+        if (!existingProfile?.name?.trim()) {
+          await db.profiles.put(LocalProfileSchema.parse(snapshot.profile));
+        }
+      }
+    }
+  );
 }
 
 export async function mergeCourseProgress(json: string): Promise<void> {
   const backup = CourseBackupSchema.parse(JSON.parse(json) as unknown);
-  const db = getDatabase();
-  await db.transaction('rw', db.completed, db.plans, db.checkpoints, async () => {
-    if (backup.plan && !(await db.plans.get('current'))) await db.plans.put(backup.plan);
-    for (const row of backup.completed) {
-      const existing = await db.completed.get(row.unitId);
-      if (!existing || Date.parse(row.completedAt) > Date.parse(existing.completedAt)) {
-        await db.completed.put(row);
-      }
-    }
-    for (const checkpoint of backup.checkpoints ?? []) {
-      if (await db.completed.get(checkpoint.unitId)) continue;
-      const existing = await db.checkpoints.get(checkpoint.unitId);
-      if (!existing || Date.parse(checkpoint.updatedAt) > Date.parse(existing.updatedAt)) {
-        await db.checkpoints.put(checkpoint);
-      }
-    }
+  await mergeCourseSnapshot({
+    completed: backup.completed,
+    checkpoints: backup.checkpoints ?? [],
+    examAttempts: backup.examAttempts ?? [],
+    plan: backup.plan,
+    profile: backup.profile,
   });
+}
+
+export async function clearCourseData(): Promise<void> {
+  const db = getDatabase();
+  await db.transaction(
+    'rw',
+    [db.completed, db.checkpoints, db.examAttempts, db.plans, db.profiles],
+    async () => {
+      await Promise.all([
+        db.completed.clear(),
+        db.checkpoints.clear(),
+        db.examAttempts.clear(),
+        db.plans.clear(),
+        db.profiles.clear(),
+      ]);
+    }
+  );
 }
 
 export async function listCourseCheckpoints(): Promise<CourseCheckpoint[]> {
@@ -151,11 +221,12 @@ export async function applyCourseSnapshot(snapshot: {
   checkpoints: CourseCheckpoint[];
   examAttempts: OfficialAttempt[];
   plan: CoursePlan;
+  profile?: LocalProfile | null;
 }): Promise<void> {
   const db = getDatabase();
   await db.transaction(
     'rw',
-    [db.completed, db.checkpoints, db.examAttempts, db.plans],
+    [db.completed, db.checkpoints, db.examAttempts, db.plans, db.profiles],
     async () => {
       await Promise.all([
         db.completed.clear(),
@@ -179,6 +250,11 @@ export async function applyCourseSnapshot(snapshot: {
         await db.examAttempts.bulkPut(
           snapshot.examAttempts.map((a) => OfficialAttemptSchema.parse(a))
         );
+      }
+      if (snapshot.profile?.name?.trim()) {
+        await db.profiles.put(LocalProfileSchema.parse(snapshot.profile));
+      } else if (snapshot.profile === null) {
+        await db.profiles.clear();
       }
     }
   );

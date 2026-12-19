@@ -28,6 +28,9 @@ export interface PlatformCopy {
     iAlreadyVerified: string;
     appleSetupNotice: string;
     emailSetupNotice: string;
+    unauthorizedDomainNotice: string;
+    unauthorizedDomainLocalhostHint: string;
+    openLocalhostButton: string;
     popupBlockedNotice: string;
     invalidCredsNotice: string;
     emailInUseNotice: string;
@@ -155,6 +158,9 @@ const RU: PlatformCopy = {
     iAlreadyVerified: 'Я подтвердил(а)',
     appleSetupNotice: 'Вход через Apple требует платный Apple Developer Program ($99/год), Services ID и ключ .p8 в Firebase Console → Authentication → Sign-in method → Apple.',
     emailSetupNotice: 'Вход по email/паролю нужно включить в Firebase Console → Authentication → Sign-in method → Email/Password.',
+    unauthorizedDomainNotice: 'Домен не авторизован в Firebase Authentication. Добавьте этот адрес в Firebase Console → Authentication → Settings → Authorized domains.',
+    unauthorizedDomainLocalhostHint: 'Адрес 127.0.0.1 не добавлен в Firebase Console по умолчанию, а localhost уже авторизован. Откройте приложение через localhost для входа через Google.',
+    openLocalhostButton: 'Открыть через localhost',
     popupBlockedNotice: 'Окно входа было закрыто или заблокировано браузером. Разрешите всплывающие окна и попробуйте снова.',
     invalidCredsNotice: 'Неверная почта или пароль.',
     emailInUseNotice: 'Аккаунт с такой почтой уже существует.',
@@ -282,6 +288,9 @@ const UK: PlatformCopy = {
     iAlreadyVerified: 'Я підтвердив(ла)',
     appleSetupNotice: 'Вхід через Apple потребує платний Apple Developer Program ($99/рік), Services ID і ключ .p8 у Firebase Console → Authentication → Sign-in method → Apple.',
     emailSetupNotice: 'Вхід через email/пароль потрібно увімкнути у Firebase Console → Authentication → Sign-in method → Email/Password.',
+    unauthorizedDomainNotice: 'Домен не авторизовано у Firebase Authentication. Додайте цю адресу у Firebase Console → Authentication → Settings → Authorized domains.',
+    unauthorizedDomainLocalhostHint: 'Адреса 127.0.0.1 не додана у Firebase Console за замовчуванням, а localhost вже авторизований. Відкрийте застосунок через localhost для входу через Google.',
+    openLocalhostButton: 'Відкрити через localhost',
     popupBlockedNotice: 'Вікно входу було закрито або заблоковано браузером. Дозвольте спливні вікна та спробуйте ще раз.',
     invalidCredsNotice: 'Невірна пошта або пароль.',
     emailInUseNotice: 'Акаунт із такою поштою вже існує.',
@@ -409,6 +418,9 @@ const EN: PlatformCopy = {
     iAlreadyVerified: 'I verified my email',
     appleSetupNotice: 'Sign in with Apple requires a paid Apple Developer Program ($99/yr), Services ID, and .p8 key in Firebase Console → Authentication → Sign-in method → Apple.',
     emailSetupNotice: 'Email/Password sign-in must be enabled in Firebase Console → Authentication → Sign-in method → Email/Password.',
+    unauthorizedDomainNotice: 'This domain is not authorized in Firebase Authentication. Add it in Firebase Console → Authentication → Settings → Authorized domains.',
+    unauthorizedDomainLocalhostHint: '127.0.0.1 is not authorized by default in Firebase Console, whereas localhost is. Open the app on localhost to sign in with Google.',
+    openLocalhostButton: 'Open on localhost',
     popupBlockedNotice: 'Sign-in popup was closed or blocked. Allow popups and try again.',
     invalidCredsNotice: 'Invalid email or password.',
     emailInUseNotice: 'An account with this email already exists.',
