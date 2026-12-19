@@ -19,6 +19,19 @@ const znoFiles: ReadonlyArray<readonly [number, string]> = [
 ];
 
 export const EXAM_RESOURCES: readonly ExamResource[] = [
+  {
+    id: 'nmt-2026-demo',
+    name: 'НМТ / NMT · demonstration paper',
+    region: 'Ukraine',
+    year: 2026,
+    url: 'https://testportal.gov.ua/wp-content/uploads/2026/01/NMT-2026_anglijska-mova_demo.pdf',
+  },
+  {
+    id: 'nmt-archive',
+    name: 'НМТ / ZNO · official English archive',
+    region: 'Ukraine',
+    url: 'https://lv.testportal.gov.ua/?page_id=229',
+  },
   ...[2025, 2024, 2023].flatMap(year => [1, 2].map(variant => ({
     id: 'nmt-' + year + '-' + variant, name: 'НМТ / NMT', region: 'Ukraine',
     year, variant, url: archive + year + '/' + year + '_eng-' + variant + '.pdf',
