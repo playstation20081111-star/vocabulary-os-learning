@@ -20,7 +20,7 @@ export const uk: TranslationDictionary = {
     dashboard: 'Головна',
     library: 'Словник',
     study: 'Тренування',
-    nmt: 'НМТ',
+    nmt: 'Іспити',
     importExport: 'Імпорт',
     stats: 'Статистика',
     settings: 'Налаштування',
@@ -239,8 +239,8 @@ export const uk: TranslationDictionary = {
     },
   },
   nmt: {
-    title: 'Підготовка до НМТ',
-    subtitle: 'Use of English, контекст, відповідності та пробний блок із таймером',
+    title: 'Підготовка до іспитів',
+    subtitle: 'Офіційні матеріали й тренування за вашим словником.',
     sections: {
       useOfEnglishTitle: 'Use of English (Cloze)',
       useOfEnglishDesc: 'Заповнення лексико-граматичних пропусків у реченнях (потрібні приклади речень).',

@@ -6,6 +6,7 @@ import { useApp } from '@app/ServicesContext';
 import { speakEnglish } from '@app/speech';
 import { useI18n } from '@ui/i18n';
 import { getCourseCopy } from '@ui/i18n/course-copy';
+import { getGrammarExplanation } from '@core/grammar-explanations';
 
 export function TextbookScreen() {
   const { setRoute, settings, selectedGrammarLessonId, setSelectedGrammarLessonId } = useApp();
@@ -106,7 +107,7 @@ export function TextbookScreen() {
               </div>
               <div className="textbook-reading">
                 <h3>{copy.explanation}</h3>
-                <p>{selectedLesson.explanation}</p>
+                <p>{getGrammarExplanation(selectedLesson.id, language)}</p>
                 <h3>{copy.example}</h3>
                 <blockquote>{selectedLesson.example}</blockquote>
               </div>

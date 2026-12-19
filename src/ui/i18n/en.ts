@@ -20,7 +20,7 @@ export const en: TranslationDictionary = {
     dashboard: 'Home',
     library: 'Library',
     study: 'Study',
-    nmt: 'NMT',
+    nmt: 'Exams',
     importExport: 'Import',
     stats: 'Stats',
     settings: 'Settings',
@@ -239,8 +239,8 @@ export const en: TranslationDictionary = {
     },
   },
   nmt: {
-    title: 'NMT Preparation',
-    subtitle: 'Use of English, vocabulary in context, matching tasks, and timed mock blocks',
+    title: 'Exam preparation',
+    subtitle: 'Explore official materials or practise with your own vocabulary.',
     sections: {
       useOfEnglishTitle: 'Use of English (Cloze)',
       useOfEnglishDesc: 'Fill lexical and grammar gaps inside sentences (requires example sentences).',

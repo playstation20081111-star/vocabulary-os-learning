@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, BookOpen, Check, Headphones, PencilLine, Volume2 } from 'lucide-react';
+import { ArrowRight, BookOpen, Check } from 'lucide-react';
 import type { CefrLevel } from '@contracts/models';
 import {
   CEFR_LEVELS,
@@ -8,10 +8,15 @@ import {
   getCoursePath,
   gradePlacement,
   type CourseGoal,
+  type CourseUnit,
 } from '@core/curriculum';
 import { useApp } from '@app/ServicesContext';
 import { useI18n } from '@ui/i18n';
 import { getCourseCopy } from '@ui/i18n/course-copy';
+import { CourseLessonRunner } from '@ui/components/CourseLessonRunner';
+import { listCompletedCourseUnits } from '@app/course-progress';
+import { CourseProgressTransfer } from '@ui/components/CourseProgressTransfer';
+import { useEffect } from 'react';
 
 const GOALS: readonly CourseGoal[] = ['balanced', 'conversation', 'nmt', 'work'];
 
@@ -25,6 +30,15 @@ export function CourseScreen() {
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [questionIndex, setQuestionIndex] = useState(0);
   const [placementLevel, setPlacementLevel] = useState<CefrLevel | null>(null);
+  const [activeUnit, setActiveUnit] = useState<CourseUnit | null>(null);
+  const [completed, setCompleted] = useState<string[]>([]);
+  const [progressError, setProgressError] = useState(false);
+  const reloadProgress = () => {
+    void listCompletedCourseUnits()
+      .then(rows => { setCompleted(rows.map(row => row.unitId)); setProgressError(false); })
+      .catch(() => setProgressError(true));
+  };
+  useEffect(() => { reloadProgress(); }, []);
 
   const path = useMemo(
     () => getCoursePath(startLevel, targetLevel, goal),
@@ -54,6 +68,8 @@ export function CourseScreen() {
     }
   };
 
+  if (activeUnit) return <CourseLessonRunner unit={activeUnit} onBack={() => setActiveUnit(null)} onComplete={reloadProgress} />;
+
   return (
     <div className="stack course-screen">
       <header className="page-header">
@@ -61,13 +77,15 @@ export function CourseScreen() {
           <h1 className="page-title">{copy.title}</h1>
           <p className="page-subtitle">{copy.subtitle}</p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => openTextbook()}>
+        <button type="button" className="btn" onClick={() => openTextbook()}>
           <BookOpen size={17} />
           <span>{copy.openTextbook}</span>
         </button>
       </header>
 
-      <section className="card stack course-placement">
+      <details className="card course-placement">
+        <summary className="course-level-summary">{copy.placementTitle}</summary>
+      <section className="stack">
         <div>
           <h2 className="card-title">{copy.placementTitle}</h2>
           <p className="card-desc">{copy.placementDescription}</p>
@@ -131,8 +149,11 @@ export function CourseScreen() {
           </div>
         </div>
       </section>
+      </details>
 
-      <section className="card stack">
+      <details className="card course-placement">
+        <summary className="course-level-summary">{language === 'ru' ? 'Настроить курс' : language === 'uk' ? 'Налаштувати курс' : 'Customize course'}</summary>
+      <section className="stack">
         <div className="course-selectors">
           <label className="field-group">
             <span className="field-label">{copy.startLevel}</span>
@@ -177,12 +198,15 @@ export function CourseScreen() {
           </div>
         </div>
       </section>
+      <CourseProgressTransfer onImported={reloadProgress} />
+      </details>
 
       <section className="stack course-path">
         <div className="row-between">
           <h2 className="section-title">{copy.pathTitle}</h2>
           <span className="status-pill">{startLevel} → {targetLevel}</span>
         </div>
+        {progressError && <p role="alert" className="muted">{language === 'ru' ? 'Не удалось загрузить прогресс курса.' : language === 'uk' ? 'Не вдалося завантажити прогрес курсу.' : 'Could not load course progress.'}</p>}
         {CEFR_LEVELS.filter((level) => path.some((unit) => unit.level === level)).map((level) => (
           <details className="card course-level" key={level} open={level === startLevel}>
             <summary className="course-level-summary">
@@ -194,29 +218,15 @@ export function CourseScreen() {
                 <article className="course-unit" key={unit.id}>
                   <div className="row-between">
                     <h3>{unit.title}</h3>
-                    <span className="course-unit-level">{unit.lessonIds.length} {copy.lessonCount.toLocaleLowerCase(language)}</span>
+                    {completed.includes(unit.id) && <Check size={18} aria-label={language === 'ru' ? 'Завершено' : language === 'uk' ? 'Завершено' : 'Completed'} />}
                   </div>
                   <p className="muted"><strong>{copy.outcome}:</strong> {unit.outcome}</p>
-                  <div className="course-skill-grid">
-                    {([
-                      ['vocabulary', unit.practice.vocabulary, <BookOpen size={14} />],
-                      ['listening', unit.practice.listening, <Headphones size={14} />],
-                      ['reading', unit.practice.reading, <BookOpen size={14} />],
-                      ['writing', unit.practice.writing, <PencilLine size={14} />],
-                      ['speaking', unit.practice.speaking, <Volume2 size={14} />],
-                    ] as const).map(([key, description, icon]) => (
-                      <div className="course-skill" key={key}>
-                        <div className="course-skill-label">{icon}<span>{copy[key]}</span></div>
-                        <p>{description}</p>
-                      </div>
-                    ))}
-                  </div>
                   <button
                     type="button"
-                    className="btn btn-sm"
-                    onClick={() => openTextbook(unit.lessonIds[0])}
+                    className="btn btn-primary btn-sm"
+                    onClick={() => setActiveUnit(unit)}
                   >
-                    {copy.openTextbook}<ArrowRight size={15} />
+                    {completed.includes(unit.id) ? copy.startPractice : language === 'ru' ? 'Начать урок' : language === 'uk' ? 'Почати урок' : 'Start lesson'}<ArrowRight size={15} />
                   </button>
                 </article>
               ))}

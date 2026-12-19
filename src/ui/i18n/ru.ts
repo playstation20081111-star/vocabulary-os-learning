@@ -20,7 +20,7 @@ export const ru: TranslationDictionary = {
     dashboard: 'Главная',
     library: 'Словарь',
     study: 'Тренировки',
-    nmt: 'НМТ',
+    nmt: 'Экзамены',
     importExport: 'Импорт',
     stats: 'Статистика',
     settings: 'Настройки',
@@ -239,8 +239,8 @@ export const ru: TranslationDictionary = {
     },
   },
   nmt: {
-    title: 'Подготовка к НМТ',
-    subtitle: 'Use of English, контекст, соответствия и пробный блок с таймером',
+    title: 'Подготовка к экзаменам',
+    subtitle: 'Официальные материалы и тренировки по вашему словарю.',
     sections: {
       useOfEnglishTitle: 'Use of English (Cloze)',
       useOfEnglishDesc: 'Заполнение лексико-грамматических пропусков в предложениях (требуются примеры предложений).',

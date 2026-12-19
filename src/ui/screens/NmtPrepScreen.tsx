@@ -13,6 +13,8 @@ import type { NmtAttempt, NmtTopic, VocabEntry } from '@contracts/models';
 import { useApp } from '@app/ServicesContext';
 import { useI18n } from '@ui/i18n';
 import { EmptyState } from '@ui/components/EmptyState';
+import { ExamResourceCatalog } from '@ui/components/ExamResourceCatalog';
+import { OfficialExamPractice } from '@ui/components/OfficialExamPractice';
 
 const NMT_TOPICS: NmtTopic[] = [
   'general',
@@ -37,7 +39,7 @@ type NmtModeId =
 
 export function NmtPrepScreen() {
   const { setRoute, services, storageReady, dataVersion, refreshData } = useApp();
-  const { dict } = useI18n();
+  const { dict, language } = useI18n();
 
   const [selectedTopic, setSelectedTopic] = useState<NmtTopic | 'all'>('all');
   const [questionCount, setQuestionCount] = useState(12);
@@ -174,6 +176,7 @@ export function NmtPrepScreen() {
               {gradedAttempt.score} / {gradedAttempt.maxScore} ({pct}%)
             </span>
           </div>
+          <p className="muted">{language === 'ru' ? 'Затрачено времени' : language === 'uk' ? 'Витрачено часу' : 'Time spent'} · {Math.max(0, Math.round((Date.parse(gradedAttempt.completedAt) - Date.parse(gradedAttempt.startedAt)) / 1000))} s</p>
           <button
             type="button"
             className="btn btn-primary"
@@ -395,6 +398,9 @@ export function NmtPrepScreen() {
           <p className="page-subtitle">{dict.nmt.subtitle}</p>
         </div>
       </div>
+
+      <OfficialExamPractice />
+      <ExamResourceCatalog />
 
       <section className="card">
         <div className="grid-3">
