@@ -11,7 +11,7 @@ The repository is the product. Do not create a second app, replace the architect
 ## 2. Current repository snapshot
 
 - Checkout: `codex/domain-engine`; Stage B and Stage C changes are committed on this branch. Do not merge into `main` without approval.
-- Prior milestones: `fc5e44b` Stage A baseline; `51bf51e` domain engine; `76b5ab4` domain handoff; `6a81e53` Stage B merge; `7895849` app integration and UI; `1dba2d8` handoff and release checklist.
+- Prior milestones: `fc5e44b` Stage A baseline; `51bf51e` domain engine; `76b5ab4` domain handoff; `6a81e53` Stage B merge; `7895849` app integration and UI; `1dba2d8` handoff and release checklist; `0b7550d` simplified navigation, course, textbook, reminders, and Iteration D handoff.
 - App source, tests, transfer docs, and deployment notes are committed. The only remaining untracked directory is `gemini-cli/`, an unrelated source checkout that was already present in the workspace. Preserve it, do not stage it, and do not send it wholesale to another AI.
 - No package manifests, lockfiles, toolchain configs, or `src/contracts/**` files were changed. No new runtime dependency was added.
 - The current browser preview is a fresh, empty `localhost:4173` origin and is left open for the user to review. Earlier QA-only records from another local origin are not repository seed data and are not the user's vocabulary.
