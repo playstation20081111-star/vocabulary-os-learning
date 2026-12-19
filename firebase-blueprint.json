@@ -1,0 +1,318 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile and Preferences",
+      "description": "Non-PII owner profile, app preferences, daily goals, reminder configuration, streak summary, and course plan.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "uiLanguage": { "type": "string", "enum": ["ru", "uk", "en"] },
+        "translationLanguage": { "type": "string", "enum": ["ru", "uk", "both"] },
+        "accent": { "type": "string", "enum": ["uk", "us"] },
+        "theme": { "type": "string", "enum": ["system", "light", "dark"] },
+        "autoPlayAudio": { "type": "boolean" },
+        "showIpa": { "type": "boolean" },
+        "showExamplesOnFront": { "type": "boolean" },
+        "dailyGoals": { "type": "object", "description": "dailyReviewTarget, dailyNewWordsTarget, dailyMinutesTarget" },
+        "reminders": { "type": "object", "description": "Daily, goal completion, streak risk, and new record reminder settings and anti-spam timestamps" },
+        "streak": { "type": "object", "description": "currentStreak, longestStreak, lastActiveDate, updatedAtIso" },
+        "coursePlan": { "type": "object", "description": "startLevel, targetLevel, goal" },
+        "lastBackupAt": { "type": "string", "maxLength": 64 },
+        "clientUpdatedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "uiLanguage",
+        "translationLanguage",
+        "accent",
+        "theme",
+        "autoPlayAudio",
+        "showIpa",
+        "showExamplesOnFront",
+        "dailyGoals",
+        "reminders",
+        "streak",
+        "coursePlan",
+        "clientUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateInfo": {
+      "title": "User Private Account Info",
+      "description": "Isolated PII document storing email and linked provider IDs, strictly accessible only to the owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 254 },
+        "providerIds": { "type": "array", "description": "Linked Firebase provider identifiers (max 10)" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "email", "providerIds", "createdAt", "updatedAt"]
+    },
+    "Deck": {
+      "title": "Vocabulary Deck",
+      "description": "User vocabulary deck metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "isNmt": { "type": "boolean" },
+        "nmtTopic": { "type": "string", "maxLength": 64 },
+        "defaultTargetLang": { "type": "string", "enum": ["ru", "uk", "both"] },
+        "createdAtIso": { "type": "string", "maxLength": 64 },
+        "updatedAtIso": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "title", "isNmt", "createdAtIso", "updatedAtIso", "createdAt", "updatedAt"]
+    },
+    "VocabEntry": {
+      "title": "Vocabulary Entry",
+      "description": "Word, phrasal verb, idiom, collocation, or sentence with SRS state.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deckId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["word", "phrasal_verb", "idiom", "sentence", "collocation"] },
+        "english": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "englishNormalized": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "translations": { "type": "object" },
+        "ipa": { "type": "object" },
+        "partOfSpeech": { "type": "string", "maxLength": 40 },
+        "cefr": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1", "C2"] },
+        "nmtTopic": { "type": "string", "maxLength": 64 },
+        "examples": { "type": "array" },
+        "audio": { "type": "object" },
+        "synonyms": { "type": "array" },
+        "antonyms": { "type": "array" },
+        "collocations": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "tags": { "type": "array" },
+        "srs": { "type": "object" },
+        "createdAtIso": { "type": "string", "maxLength": 64 },
+        "updatedAtIso": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "deckId",
+        "kind",
+        "english",
+        "englishNormalized",
+        "translations",
+        "ipa",
+        "partOfSpeech",
+        "examples",
+        "synonyms",
+        "antonyms",
+        "collocations",
+        "tags",
+        "srs",
+        "createdAtIso",
+        "updatedAtIso",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyProgress": {
+      "title": "Daily Progress Record",
+      "description": "Per-day aggregated study metrics keyed by YYYY-MM-DD.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "reviewedCount": { "type": "integer" },
+        "newLearnedCount": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "studySeconds": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "reviewedCount", "newLearnedCount", "correctCount", "studySeconds", "createdAt", "updatedAt"]
+    },
+    "CourseUnitProgress": {
+      "title": "Completed Course Unit",
+      "description": "Completion record for a structured curriculum lesson.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "unitId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "completedAtIso": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "unitId", "completedAtIso", "createdAt", "updatedAt"]
+    },
+    "CourseCheckpoint": {
+      "title": "Course Lesson Checkpoint",
+      "description": "Saved step inside an in-progress course lesson.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "unitId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "step": { "type": "integer" },
+        "updatedAtIso": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "unitId", "step", "updatedAtIso", "createdAt", "updatedAt"]
+    },
+    "StudySession": {
+      "title": "Study Session",
+      "description": "Historical record of a flashcard, quiz, or review session.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "maxLength": 48 },
+        "deckId": { "type": "string", "maxLength": 128 },
+        "startedAtIso": { "type": "string", "maxLength": 64 },
+        "endedAtIso": { "type": "string", "maxLength": 64 },
+        "totalItems": { "type": "integer" },
+        "completedItems": { "type": "integer" },
+        "correctItems": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "mode", "startedAtIso", "totalItems", "completedItems", "correctItems", "createdAt", "updatedAt"]
+    },
+    "ReviewLog": {
+      "title": "Review Log",
+      "description": "Individual card review history entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "entryId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "deckId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "mode": { "type": "string", "maxLength": 48 },
+        "rating": { "type": "string", "enum": ["again", "hard", "good", "easy"] },
+        "isCorrect": { "type": "boolean" },
+        "responseTimeMs": { "type": "integer" },
+        "userAnswer": { "type": "string", "maxLength": 500 },
+        "expectedAnswer": { "type": "string", "maxLength": 500 },
+        "reviewedAtIso": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "entryId", "deckId", "mode", "isCorrect", "reviewedAtIso", "createdAt", "updatedAt"]
+    },
+    "MistakeRecord": {
+      "title": "Mistake Record",
+      "description": "Tracked learner mistake for targeted error review.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "entryId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "deckId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "mode": { "type": "string", "maxLength": 48 },
+        "errorCount": { "type": "integer" },
+        "lastMistakeAtIso": { "type": "string", "maxLength": 64 },
+        "resolved": { "type": "boolean" },
+        "resolvedAtIso": { "type": "string", "maxLength": 64 },
+        "lastWrongAnswer": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "entryId", "deckId", "mode", "errorCount", "lastMistakeAtIso", "resolved", "createdAt", "updatedAt"]
+    },
+    "NmtAttempt": {
+      "title": "NMT Practice Attempt",
+      "description": "Completed NMT practice test record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "enum": ["nmt_use_of_english", "nmt_vocabulary", "nmt_matching", "nmt_mock"] },
+        "topic": { "type": "string", "maxLength": 64 },
+        "startedAtIso": { "type": "string", "maxLength": 64 },
+        "completedAtIso": { "type": "string", "maxLength": 64 },
+        "score": { "type": "integer" },
+        "maxScore": { "type": "integer" },
+        "answers": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "mode", "startedAtIso", "completedAtIso", "score", "maxScore", "answers", "createdAt", "updatedAt"]
+    },
+    "ExamAttempt": {
+      "title": "Official Exam Attempt",
+      "description": "Completed official exam paper attempt record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "examId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "startedAtIso": { "type": "string", "maxLength": 64 },
+        "completedAtIso": { "type": "string", "maxLength": 64 },
+        "score": { "type": "integer" },
+        "total": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "examId", "startedAtIso", "completedAtIso", "score", "total", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile, preferences, daily goals, reminder config, streak summary, and course plan."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated owner-only PII document (email, linked auth providers)."
+    },
+    "/users/{userId}/decks/{deckId}": {
+      "schema": { "$ref": "#/entities/Deck" },
+      "description": "User vocabulary decks."
+    },
+    "/users/{userId}/entries/{entryId}": {
+      "schema": { "$ref": "#/entities/VocabEntry" },
+      "description": "User vocabulary entries with SRS state."
+    },
+    "/users/{userId}/dailyProgress/{date}": {
+      "schema": { "$ref": "#/entities/DailyProgress" },
+      "description": "Daily progress totals keyed by YYYY-MM-DD."
+    },
+    "/users/{userId}/courseUnits/{unitId}": {
+      "schema": { "$ref": "#/entities/CourseUnitProgress" },
+      "description": "Completed structured course units."
+    },
+    "/users/{userId}/courseCheckpoints/{unitId}": {
+      "schema": { "$ref": "#/entities/CourseCheckpoint" },
+      "description": "Saved checkpoints inside active course lessons."
+    },
+    "/users/{userId}/studySessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/StudySession" },
+      "description": "Historical study sessions."
+    },
+    "/users/{userId}/reviewLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ReviewLog" },
+      "description": "Individual review log records."
+    },
+    "/users/{userId}/mistakes/{mistakeId}": {
+      "schema": { "$ref": "#/entities/MistakeRecord" },
+      "description": "Mistake records for error review."
+    },
+    "/users/{userId}/nmtAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/NmtAttempt" },
+      "description": "NMT practice test attempts."
+    },
+    "/users/{userId}/examAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/ExamAttempt" },
+      "description": "Official exam paper attempts."
+    }
+  }
+}

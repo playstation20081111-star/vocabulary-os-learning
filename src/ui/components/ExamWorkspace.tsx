@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Download, FileUp, Play } from 'lucide-react';
 import { OFFICIAL_EXAMS, officialExamChoices } from '@core/official-exams';
 import { isPaperAnswerCorrect, parseExamPaper } from '@core/exam-papers';
-import { ORIGINAL_PRACTICE_PAPER } from '@core/practice-paper';
+import { BUILT_IN_PRACTICE_PAPERS, ORIGINAL_PRACTICE_PAPER } from '@core/practice-paper';
 import { clearPaperDraft, completePaperAttempt, listPaperAttempts, listPapers, loadPaperDraft, savePaperDraft, savePdfPaper, saveStructuredPaper,
   type PaperAttempt, type PaperDraft, type StoredPaper } from '@storage/exam-papers';
 import { useI18n } from '@ui/i18n';
@@ -12,7 +12,13 @@ const copy = {
   ru: { title: 'Экзаменационная практика', hint: 'Читайте задания, переходите между ними и проверяйте ответы после завершения.', original: 'Авторский вариант · 32 задания', start: 'Начать', import: 'Импорт теста', file: 'Выбрать JSON или PDF', pdfKey: 'Ключ ответов PDF (A–H)', official: 'Ключ официального PDF', custom: 'Свой ключ', download: 'Скачать пример JSON', error: 'Не удалось импортировать или сохранить. Проверьте файл и ключ.', fetchError: 'Не удалось загрузить PDF. Скачайте его и импортируйте с соответствующим ключом.', time: 'Осталось', question: 'Задание', submit: 'Завершить тест', confirm: 'Завершить тест? Пропуски будут засчитаны как ошибки.', yes: 'Завершить', cancel: 'Отмена', back: 'К экзаменам', result: 'Результат', correct: 'Правильный ответ', unanswered: 'Без ответа', history: 'Попытки', open: 'Загрузить официальный PDF', viewer: 'Открыть PDF отдельно', duration: 'Длительность в минутах' },
   uk: { title: 'Екзаменаційна практика', hint: 'Читайте завдання, переходьте між ними й перевіряйте відповіді після завершення.', original: 'Авторський варіант · 32 завдання', start: 'Почати', import: 'Імпорт тесту', file: 'Вибрати JSON або PDF', pdfKey: 'Ключ відповідей PDF (A–H)', official: 'Ключ офіційного PDF', custom: 'Власний ключ', download: 'Завантажити приклад JSON', error: 'Не вдалося імпортувати або зберегти. Перевірте файл і ключ.', fetchError: 'Не вдалося завантажити PDF. Завантажте його й імпортуйте з відповідним ключем.', time: 'Залишилось', question: 'Завдання', submit: 'Завершити тест', confirm: 'Завершити тест? Пропуски вважатимуться помилками.', yes: 'Завершити', cancel: 'Скасувати', back: 'До іспитів', result: 'Результат', correct: 'Правильна відповідь', unanswered: 'Без відповіді', history: 'Спроби', open: 'Завантажити офіційний PDF', viewer: 'Відкрити PDF окремо', duration: 'Тривалість у хвилинах' },
 } as const;
-const original: StoredPaper = { kind: 'structured', id: ORIGINAL_PRACTICE_PAPER.id, title: ORIGINAL_PRACTICE_PAPER.title, paper: ORIGINAL_PRACTICE_PAPER };
+const builtInPapers: StoredPaper[] = BUILT_IN_PRACTICE_PAPERS.map((paper) => ({
+  kind: 'structured',
+  id: paper.id,
+  title: paper.title,
+  paper,
+}));
+const original: StoredPaper = builtInPapers[0]!;
 const draftCopy = {
   en: { resume: 'Resume unfinished test', discard: 'Discard attempt', discardConfirm: 'Discard saved answers?' },
   ru: { resume: 'Продолжить тест', discard: 'Удалить попытку', discardConfirm: 'Удалить сохранённые ответы?' },
@@ -205,43 +211,195 @@ export function ExamWorkspace() {
       </div>
     </div>
   </section>;
-  const library = [original, ...papers.filter(p => p.id !== original.id)];
-  return <section className="card stack exam-workspace">
-    <div><h2 className="card-title">{t.title}</h2><p className="card-desc">{t.hint}</p></div>
-    {error && <p className="notice-banner warning" role="alert">{error}</p>}
-    {draft && <div className="exam-library-row">
-      <strong>{draft.paper.title}</strong>
-      <button type="button" className="btn btn-primary btn-sm" onClick={() => resume(draft)}>{draftCopy[language].resume}</button>
-      {discardConfirm ? <>
-        <span>{draftCopy[language].discardConfirm}</span>
-        <button type="button" className="btn btn-sm" onClick={() => {
-          void clearPaperDraft().then(() => { setDraft(null); setDiscardConfirm(false); }).catch(() => setError(t.error));
-        }}>{t.yes}</button>
-        <button type="button" className="btn btn-sm" onClick={() => setDiscardConfirm(false)}>{t.cancel}</button>
-      </> : <button type="button" className="btn btn-sm" onClick={() => setDiscardConfirm(true)}>{draftCopy[language].discard}</button>}
-    </div>}
-    {library.map(paper => <div className="exam-library-row" key={paper.id}>
-      <strong>{paper.id === original.id ? t.original : paper.title}</strong>
-      <button type="button" className="btn btn-primary btn-sm" disabled={!loaded || !!draft} onClick={() => start(paper)}><Play size={15} />{t.start}</button>
-    </div>)}
-    {OFFICIAL_EXAMS.filter(item => !papers.some(p => p.id === item.id)).map(item => <div className="exam-library-row" key={item.id}>
-      <span>{item.title}</span><button type="button" className="btn btn-sm" disabled={busy || !loaded || !!draft} onClick={() => void openOfficial(item.id)}>{t.open}</button>
-      <a href={item.pdfUrl} target="_blank" rel="noreferrer" className="btn btn-sm">{t.viewer}</a>
-    </div>)}
-    <details className="course-placement"><summary>{t.import}</summary>
-      <div className="stack">
-        <label className="field-group"><span>{t.official}</span><select className="select" value={keyId} onChange={event => setKeyId(event.target.value)}>
-          <option value="">{t.custom}</option>{OFFICIAL_EXAMS.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
-        </select></label>
-        {!keyId && <><label className="field-group"><span>{t.pdfKey}</span><input className="input" value={key} onChange={event => setKey(event.target.value)} /></label>
-          <label className="field-group"><span>{t.duration}</span><input className="input" type="number" min={1} max={600} value={minutes} onChange={event => setMinutes(Number(event.target.value))} /></label></>}
-        <label className="btn file-picker"><FileUp size={16} />{t.file}<input type="file" accept=".json,.pdf,application/json,application/pdf" disabled={busy}
-          onChange={event => { const file = event.target.files?.[0]; if (file) void importFile(file); event.target.value = ''; }} /></label>
-        <button type="button" className="btn btn-sm" onClick={downloadExample}><Download size={15} />{t.download}</button>
-      </div>
-    </details>
-    {history.length > 0 && <details><summary>{t.history}</summary>
-      {history.slice(0, 20).map(item => <p key={item.id}>{item.title} · {item.score}/{item.total} · {formatTime(item.elapsedSeconds)}</p>)}
-    </details>}
-  </section>;
+  const builtInIds = new Set(builtInPapers.map((p) => p.id));
+  const library = [...builtInPapers, ...papers.filter((p) => !builtInIds.has(p.id))];
+  const officialPending = OFFICIAL_EXAMS.filter((item) => !papers.some((p) => p.id === item.id));
+  return (
+    <div className="stack" style={{ gap: 16 }}>
+      {error && <p className="glass-alert warning" role="alert">{error}</p>}
+
+      {draft && (
+        <section className="lg-inset-group">
+          <div className="lg-inset-row" style={{ flexWrap: 'wrap', gap: 10 }}>
+            <div className="lg-row-lead">
+              <span className="lg-icon-badge lg-icon-sm amber">
+                <Play size={15} />
+              </span>
+              <div className="lg-row-text">
+                <span className="lg-row-title">{draft.paper.title}</span>
+                <span className="lg-row-sub">{draftCopy[language].resume}</span>
+              </div>
+            </div>
+            <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => resume(draft)}>
+                {draftCopy[language].resume}
+              </button>
+              {discardConfirm ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-sm"
+                    onClick={() => {
+                      void clearPaperDraft()
+                        .then(() => { setDraft(null); setDiscardConfirm(false); })
+                        .catch(() => setError(t.error));
+                    }}
+                  >
+                    {t.yes}
+                  </button>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setDiscardConfirm(false)}>
+                    {t.cancel}
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setDiscardConfirm(true)}>
+                  {draftCopy[language].discard}
+                </button>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section>
+        <h2 className="lg-section-label">{t.title}</h2>
+        <div className="lg-inset-group">
+          {library.map(paper => (
+            <div className="lg-inset-row" key={paper.id} style={{ flexWrap: 'wrap', gap: 10 }}>
+              <div className="lg-row-lead">
+                <span className="lg-icon-badge lg-icon-sm blue">
+                  <Play size={15} />
+                </span>
+                <div className="lg-row-text">
+                  <span className="lg-row-title">
+                    {paper.id === original.id ? t.original : paper.title}
+                  </span>
+                  <span className="lg-row-sub tabular-nums">
+                    {paper.kind === 'structured'
+                      ? `${paper.paper.questions.length} · ${paper.paper.durationMinutes} min`
+                      : `${paper.answers.length} · ${paper.durationMinutes} min`}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={!loaded || !!draft}
+                onClick={() => start(paper)}
+              >
+                <Play size={14} />
+                <span>{t.start}</span>
+              </button>
+            </div>
+          ))}
+
+          {officialPending.map(item => (
+            <div className="lg-inset-row" key={item.id} style={{ flexWrap: 'wrap', gap: 10 }}>
+              <div className="lg-row-text">
+                <span className="lg-row-title">{item.title}</span>
+              </div>
+              <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={busy || !loaded || !!draft}
+                  onClick={() => void openOfficial(item.id)}
+                >
+                  {t.open}
+                </button>
+                <a
+                  href={item.pdfUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-ghost btn-sm"
+                >
+                  {t.viewer}
+                </a>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <details className="lg-disclosure">
+        <summary>
+          <span className="row" style={{ gap: 10 }}>
+            <FileUp size={16} style={{ color: 'var(--accent-primary)' }} />
+            <span>{t.import}</span>
+          </span>
+        </summary>
+        <div className="lg-disclosure-body stack" style={{ gap: 12 }}>
+          <label className="field-group">
+            <span className="field-label">{t.official}</span>
+            <select className="select" value={keyId} onChange={event => setKeyId(event.target.value)}>
+              <option value="">{t.custom}</option>
+              {OFFICIAL_EXAMS.map(item => (
+                <option key={item.id} value={item.id}>{item.title}</option>
+              ))}
+            </select>
+          </label>
+          {!keyId && (
+            <div className="bento-2" style={{ gap: 10 }}>
+              <label className="field-group">
+                <span className="field-label">{t.pdfKey}</span>
+                <input className="input" value={key} onChange={event => setKey(event.target.value)} />
+              </label>
+              <label className="field-group">
+                <span className="field-label">{t.duration}</span>
+                <input
+                  className="input tabular-nums"
+                  type="number"
+                  min={1}
+                  max={600}
+                  value={minutes}
+                  onChange={event => setMinutes(Number(event.target.value))}
+                />
+              </label>
+            </div>
+          )}
+          <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
+            <label className="btn btn-primary btn-sm file-picker">
+              <FileUp size={15} />
+              <span>{t.file}</span>
+              <input
+                type="file"
+                accept=".json,.pdf,application/json,application/pdf"
+                disabled={busy}
+                onChange={event => {
+                  const file = event.target.files?.[0];
+                  if (file) void importFile(file);
+                  event.target.value = '';
+                }}
+              />
+            </label>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={downloadExample}>
+              <Download size={15} />
+              <span>{t.download}</span>
+            </button>
+          </div>
+        </div>
+      </details>
+
+      {history.length > 0 && (
+        <details className="lg-disclosure">
+          <summary>
+            <span>{t.history} ({history.length})</span>
+          </summary>
+          <div className="lg-disclosure-body" style={{ padding: 0 }}>
+            {history.slice(0, 20).map(item => (
+              <div className="lg-inset-row" key={item.id}>
+                <div className="lg-row-text">
+                  <span className="lg-row-title">{item.title}</span>
+                  <span className="lg-row-sub tabular-nums">{formatTime(item.elapsedSeconds)}</span>
+                </div>
+                <strong className="tabular-nums" style={{ color: 'var(--accent-primary)' }}>
+                  {item.score}/{item.total}
+                </strong>
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
+    </div>
+  );
 }

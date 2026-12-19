@@ -1,59 +1,140 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, BookOpen, CircleHelp, Layers, Sparkles } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  ChevronRight,
+  Flame,
+  GraduationCap,
+  Layers,
+  Sparkles,
+  UserRound,
+} from 'lucide-react';
 import type { StatsSummary } from '@contracts/core';
 import { getCoursePath } from '@core/curriculum';
-import { getCourseCheckpoint, getCoursePlan, listCompletedCourseUnits, type CoursePlan } from '@app/course-progress';
+import {
+  getCourseCheckpoint,
+  getCoursePlan,
+  getLocalProfile,
+  listCompletedCourseUnits,
+  type CoursePlan,
+} from '@app/course-progress';
 import { useApp, type AppRoute } from '@app/ServicesContext';
+import { useAuth } from '@app/AuthContext';
 import { useI18n } from '@ui/i18n';
+import { getPlatformCopy } from '@ui/i18n/platform-copy';
+import { GoalRing } from '@ui/components/GoalRing';
 
 const copy = {
   en: {
-    eyebrow: 'YOUR LEARNING SPACE', title: 'English, one lesson at a time',
-    subtitle: 'Pick up your course or choose a way to practise.',
-    next: 'NEXT LESSON', start: 'Start lesson', resume: 'Continue lesson', completed: 'Lessons completed',
-    allDone: 'Course complete', review: 'Explore course', allDoneText: 'Revisit any lesson to keep practising.',
-    quick: 'Practice & resources', library: 'Vocabulary', libraryDesc: 'Your words and flashcards',
-    study: 'Practice', studyDesc: 'Review and test your knowledge',
-    reviewDue: 'Review due words', reviewDesc: 'Start a flashcard session',
-    exams: 'Exams', examsDesc: 'Official papers and timed practice',
-    today: 'Today', due: 'Words due', minutes: 'Minutes studied', accuracy: 'Answer accuracy',
-    error: 'Some progress could not be loaded. Please reopen the page to try again.',
+    greeting: 'Welcome back',
+    firstGreeting: 'Welcome',
+    subtitle: 'Your daily English workspace — clear, calm, and ready.',
+    next: 'Continue learning',
+    start: 'Start lesson',
+    resume: 'Resume lesson',
+    completed: 'Lessons completed',
+    allDone: 'Course complete',
+    review: 'Open course',
+    allDoneText: 'Revisit any lesson to keep your momentum strong.',
+    quick: 'Quick practice',
+    library: 'Vocabulary',
+    libraryDesc: 'Words, IPA & examples',
+    study: 'Practice',
+    studyDesc: 'Flashcards & drills',
+    reviewDue: 'Review due',
+    reviewDesc: 'Cards ready right now',
+    exams: 'Exams',
+    examsDesc: 'NMT papers & timer',
+    today: 'Today at a glance',
+    due: 'Due now',
+    minutes: 'Minutes',
+    accuracy: 'Accuracy',
+    error: 'Some progress could not be loaded. Reopen the page to try again.',
   },
   ru: {
-    eyebrow: 'ПРОСТРАНСТВО ОБУЧЕНИЯ', title: 'Английский, урок за уроком',
-    subtitle: 'Продолжите курс или выберите способ практики.',
-    next: 'СЛЕДУЮЩИЙ УРОК', start: 'Начать урок', resume: 'Продолжить урок', completed: 'Уроков завершено',
-    allDone: 'Курс завершён', review: 'Открыть курс', allDoneText: 'Вернитесь к любому уроку для повторения.',
-    quick: 'Практика и материалы', library: 'Словарь', libraryDesc: 'Ваши слова и карточки',
-    study: 'Тренировки', studyDesc: 'Повторение и проверка знаний',
-    reviewDue: 'Повторить слова', reviewDesc: 'Начать повторение карточек',
-    exams: 'Экзамены', examsDesc: 'Официальные варианты и таймер',
-    today: 'Сегодня', due: 'Слов к повторению', minutes: 'Минут занятий', accuracy: 'Точность ответов',
+    greeting: 'С возвращением',
+    firstGreeting: 'Добро пожаловать',
+    subtitle: 'Спокойное пространство для ежедневной практики английского.',
+    next: 'Продолжить обучение',
+    start: 'Начать урок',
+    resume: 'Продолжить урок',
+    completed: 'Пройдено уроков',
+    allDone: 'Курс завершён',
+    review: 'Открыть курс',
+    allDoneText: 'Возвращайтесь к любому уроку для закрепления.',
+    quick: 'Быстрая практика',
+    library: 'Словарь',
+    libraryDesc: 'Слова, IPA и примеры',
+    study: 'Тренировки',
+    studyDesc: 'Карточки и упражнения',
+    reviewDue: 'Повторить слова',
+    reviewDesc: 'Карточки готовы к повтору',
+    exams: 'Экзамены',
+    examsDesc: 'Варианты НМТ и таймер',
+    today: 'Сегодня',
+    due: 'К повтору',
+    minutes: 'Минуты',
+    accuracy: 'Точность',
     error: 'Не удалось загрузить часть прогресса. Откройте страницу заново.',
   },
   uk: {
-    eyebrow: 'ПРОСТІР НАВЧАННЯ', title: 'Англійська, урок за уроком',
-    subtitle: 'Продовжте курс або виберіть спосіб практики.',
-    next: 'НАСТУПНИЙ УРОК', start: 'Почати урок', resume: 'Продовжити урок', completed: 'Уроків завершено',
-    allDone: 'Курс завершено', review: 'Відкрити курс', allDoneText: 'Поверніться до будь-якого уроку для повторення.',
-    quick: 'Практика й матеріали', library: 'Словник', libraryDesc: 'Ваші слова й картки',
-    study: 'Тренування', studyDesc: 'Повторення й перевірка знань',
-    reviewDue: 'Повторити слова', reviewDesc: 'Почати повторення карток',
-    exams: 'Іспити', examsDesc: 'Офіційні варіанти й таймер',
-    today: 'Сьогодні', due: 'Слів до повторення', minutes: 'Хвилин занять', accuracy: 'Точність відповідей',
+    greeting: 'З поверненням',
+    firstGreeting: 'Ласкаво просимо',
+    subtitle: 'Спокійний простір для щоденної практики англійської.',
+    next: 'Продовжити навчання',
+    start: 'Почати урок',
+    resume: 'Продовжити урок',
+    completed: 'Пройдено уроків',
+    allDone: 'Курс завершено',
+    review: 'Відкрити курс',
+    allDoneText: 'Повертайтеся до будь-якого уроку для закріплення.',
+    quick: 'Швидка практика',
+    library: 'Словник',
+    libraryDesc: 'Слова, IPA і приклади',
+    study: 'Тренування',
+    studyDesc: 'Картки та вправи',
+    reviewDue: 'Повторити слова',
+    reviewDesc: 'Картки готові до повтору',
+    exams: 'Іспити',
+    examsDesc: 'Варіанти НМТ і таймер',
+    today: 'Сьогодні',
+    due: 'До повтору',
+    minutes: 'Хвилини',
+    accuracy: 'Точність',
     error: 'Не вдалося завантажити частину прогресу. Відкрийте сторінку знову.',
   },
 } as const;
 
 export function DashboardScreen() {
-  const { setRoute, setRequestedStudyMode, setSelectedCourseUnitId, services, storageReady, dataVersion, settings } = useApp();
+  const {
+    setRoute,
+    setRequestedStudyMode,
+    setSelectedCourseUnitId,
+    services,
+    storageReady,
+    dataVersion,
+    settings,
+    streak,
+    goalStatus,
+  } = useApp();
+  const { user } = useAuth();
   const { language } = useI18n();
   const t = copy[language];
+  const p = getPlatformCopy(language);
+
   const [stats, setStats] = useState<StatsSummary | null>(null);
   const [completed, setCompleted] = useState<string[] | null>(null);
   const [plan, setPlan] = useState<CoursePlan | null>(null);
+  const [localName, setLocalName] = useState('');
   const [hasCheckpoint, setHasCheckpoint] = useState(false);
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    void getLocalProfile()
+      .then((profile) => setLocalName(profile?.name?.trim() ?? ''))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!storageReady || !services.storage || !services.core) return;
@@ -62,95 +143,250 @@ export function DashboardScreen() {
     let active = true;
     async function load() {
       try {
-        const [rows, savedPlan, entries, dailyProgress, studySessions, mistakeRecords] = await Promise.all([
-          listCompletedCourseUnits(), getCoursePlan(), storage.listEntries(), storage.listDailyProgress(),
-          storage.listStudySessions(), storage.listMistakes(false),
-        ]);
-        const nextUnit = getCoursePath(savedPlan.startLevel, savedPlan.targetLevel, savedPlan.goal)
-          .find(unit => !rows.some(row => row.unitId === unit.id));
+        const [rows, savedPlan, entries, dailyProgress, studySessions, mistakeRecords] =
+          await Promise.all([
+            listCompletedCourseUnits(),
+            getCoursePlan(),
+            storage.listEntries(),
+            storage.listDailyProgress(),
+            storage.listStudySessions(),
+            storage.listMistakes(false),
+          ]);
+        const nextUnit = getCoursePath(
+          savedPlan.startLevel,
+          savedPlan.targetLevel,
+          savedPlan.goal
+        ).find((unit) => !rows.some((row) => row.unitId === unit.id));
         const checkpoint = nextUnit ? await getCourseCheckpoint(nextUnit.id) : null;
         if (!active) return;
-        setCompleted(rows.map(row => row.unitId));
+        setCompleted(rows.map((row) => row.unitId));
         setPlan(savedPlan);
         setHasCheckpoint(Boolean(checkpoint && checkpoint.step > 0));
-        setStats(core.stats.computeStatsSummary({ entries, dailyProgress, studySessions, mistakeRecords, settings, nowIso: new Date().toISOString() }));
+        setStats(
+          core.stats.computeStatsSummary({
+            entries,
+            dailyProgress,
+            studySessions,
+            mistakeRecords,
+            settings,
+            nowIso: new Date().toISOString(),
+          })
+        );
         setFailed(false);
       } catch {
         if (active) setFailed(true);
       }
     }
     void load();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [storageReady, services.storage, services.core, dataVersion, settings]);
 
   const course = plan ? getCoursePath(plan.startLevel, plan.targetLevel, plan.goal) : [];
-  const next = completed === null ? undefined : course.find(unit => !completed.includes(unit.id));
-  const count = completed === null ? 0 : course.filter(unit => completed.includes(unit.id)).length;
-  const shortcuts: Array<{ route: AppRoute; title: string; description: string; icon: typeof BookOpen }> = [
-    { route: 'library', title: t.library, description: t.libraryDesc, icon: BookOpen },
-    { route: 'study', title: stats && stats.dueNowCount > 0 ? t.reviewDue + ' · ' + stats.dueNowCount : t.study,
-      description: stats && stats.dueNowCount > 0 ? t.reviewDesc : t.studyDesc, icon: Layers },
-    { route: 'nmt', title: t.exams, description: t.examsDesc, icon: CircleHelp },
+  const next =
+    completed === null ? undefined : course.find((unit) => !completed.includes(unit.id));
+  const count =
+    completed === null ? 0 : course.filter((unit) => completed.includes(unit.id)).length;
+  const coursePct = course.length > 0 ? Math.round((count / course.length) * 100) : 0;
+
+  const displayName = user?.displayName?.trim() || localName || '';
+  const avatarChar = (displayName || user?.email || '').slice(0, 1).toUpperCase();
+
+  const shortcuts: Array<{
+    route: AppRoute;
+    title: string;
+    description: string;
+    icon: typeof BookOpen;
+    tone: 'blue' | 'teal' | 'amber';
+  }> = [
+    {
+      route: 'study',
+      title:
+        stats && stats.dueNowCount > 0
+          ? `${t.reviewDue} · ${stats.dueNowCount}`
+          : t.study,
+      description: stats && stats.dueNowCount > 0 ? t.reviewDesc : t.studyDesc,
+      icon: Layers,
+      tone: 'blue',
+    },
+    {
+      route: 'library',
+      title: t.library,
+      description: stats ? `${stats.totalEntries} · ${t.libraryDesc}` : t.libraryDesc,
+      icon: BookOpen,
+      tone: 'teal',
+    },
+    {
+      route: 'nmt',
+      title: t.exams,
+      description: t.examsDesc,
+      icon: GraduationCap,
+      tone: 'amber',
+    },
   ];
+
   function openLesson() {
     setSelectedCourseUnitId(next?.id ?? null);
     setRoute('course');
   }
+
   function openShortcut(route: AppRoute) {
-    if (route === 'study' && (stats?.dueNowCount ?? 0) > 0) setRequestedStudyMode('flashcards');
+    if (route === 'study' && (stats?.dueNowCount ?? 0) > 0) {
+      setRequestedStudyMode('flashcards');
+    }
     setRoute(route);
   }
 
   return (
-    <div className="learning-home">
-      <header className="home-heading">
-        <span className="home-eyebrow">{t.eyebrow}</span>
-        <h1>{t.title}</h1>
-        <p>{t.subtitle}</p>
+    <div className="stack lg-page-calm">
+      {/* 1. Minimal greeting */}
+      <header className="lg-dash-header lg-enter">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="lg-dash-greet">
+            {(() => {
+              const isNew =
+                count === 0 &&
+                streak.currentStreak === 0 &&
+                (stats?.totalSessionsCount ?? 0) === 0;
+              const hello = isNew ? t.firstGreeting : t.greeting;
+              return displayName ? `${hello}, ${displayName}` : hello;
+            })()}
+          </h1>
+          {plan && (
+            <p className="lg-dash-sub">
+              {plan.startLevel} → {plan.targetLevel} · {count}/{course.length} {t.completed.toLowerCase()}
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          className="lg-dash-avatar"
+          onClick={() => setRoute('account')}
+          aria-label={p.nav.account}
+        >
+          {avatarChar || <UserRound size={20} />}
+        </button>
       </header>
-      {failed && <p className="notice-banner warning" role="alert">{t.error}</p>}
-      {completed !== null && (
-        <section className="learning-hero">
-          <div className="hero-illustration" aria-hidden="true">
-            <img src="/aura-glass-book.svg" alt="" />
-          </div>
-          <div className="learning-hero-content">
-            <span className="hero-kicker"><Sparkles size={15} /> {next ? t.next : t.allDone}</span>
-            <h2>{next?.title ?? t.allDone}</h2>
-            <p>{next?.outcome ?? t.allDoneText}</p>
-            <button type="button" className="hero-action" onClick={openLesson}>
-              {next ? hasCheckpoint ? t.resume : t.start : t.review}
-              <ArrowRight size={18} />
-            </button>
-          </div>
-          <div className="hero-progress">
-            <span>{t.completed}</span><strong>{count} <small>/ {course.length}</small></strong>
-            <div className="lesson-progress" role="progressbar" aria-label={t.completed} aria-valuenow={count} aria-valuemin={0} aria-valuemax={course.length}>
-              <span style={{ width: (count / course.length * 100) + '%' }} />
-            </div>
-          </div>
-        </section>
+
+      {failed && (
+        <div className="glass-alert warning" role="alert">
+          {t.error}
+        </div>
       )}
-      <section className="home-section">
-        <h2>{t.quick}</h2>
-        <div className="home-shortcuts">
-          {shortcuts.map(({ route, title, description, icon: Icon }) => (
-            <button type="button" className="home-shortcut" key={route} onClick={() => openShortcut(route)}>
-              <span className="shortcut-icon"><Icon size={21} /></span>
-              <span><strong>{title}</strong><small>{description}</small></span>
-              <ArrowRight className="shortcut-arrow" size={17} />
+
+      {/* 2. Single primary focus card */}
+      <section className="lg-hero-spotlight lg-enter lg-enter-1">
+        <div className="stack" style={{ gap: 6 }}>
+          <span className="lg-hero-kicker">
+            <Sparkles size={13} />
+            <span>{next ? t.next : t.allDone}</span>
+          </span>
+          <h2 className="lg-hero-title">{next?.title ?? t.allDone}</h2>
+          <p className="lg-hero-desc">{next?.outcome ?? t.allDoneText}</p>
+        </div>
+
+        <div className="lg-hero-actions">
+          <button type="button" className="btn btn-primary" onClick={openLesson}>
+            <span>{next ? (hasCheckpoint ? t.resume : t.start) : t.review}</span>
+            <ArrowRight size={17} />
+          </button>
+        </div>
+
+        {course.length > 0 && (
+          <div className="lg-progress-bar" aria-label={`${coursePct}%`}>
+            <span
+              className={coursePct >= 100 ? 'done' : ''}
+              style={{ width: `${coursePct}%` }}
+            />
+          </div>
+        )}
+      </section>
+
+      {/* 3. Calm 2-card glance: Streak + Daily Goal Ring */}
+      <div className="bento-2 lg-enter lg-enter-2">
+        <button
+          type="button"
+          className="lg-bento-card"
+          onClick={() => setRoute('stats')}
+          style={{ textAlign: 'left', cursor: 'pointer', color: 'inherit' }}
+        >
+          <div className="row-between" style={{ width: '100%', gap: 12 }}>
+            <div className="row" style={{ gap: 14 }}>
+              <span className="aura-streak-flame">
+                <Flame size={22} />
+              </span>
+              <div>
+                <div className="aura-streak-value">
+                  {streak.currentStreak}{' '}
+                  <small style={{ fontSize: '0.88rem', fontWeight: 600 }}>
+                    {p.streak.daysShort}
+                  </small>
+                </div>
+                <div className="aura-streak-label">
+                  {streak.isActiveToday ? p.streak.activeToday : p.streak.notActiveToday}
+                </div>
+              </div>
+            </div>
+            <ChevronRight size={18} className="lg-chevron" />
+          </div>
+        </button>
+
+        <button
+          type="button"
+          className="lg-bento-card"
+          onClick={() => setRoute('stats')}
+          style={{ textAlign: 'left', cursor: 'pointer', color: 'inherit' }}
+        >
+          <div className="row" style={{ gap: 16, alignItems: 'center', width: '100%' }}>
+            <GoalRing
+              percent={goalStatus.overallPercent}
+              done={goalStatus.isGoalMet}
+              label={p.streak.dailyGoalProgress}
+              size={64}
+            />
+            <div className="stack" style={{ gap: 4, minWidth: 0, flex: 1 }}>
+              <div className="row" style={{ gap: 6 }}>
+                {goalStatus.isGoalMet && (
+                  <CheckCircle2 size={15} style={{ color: 'var(--status-success)', flexShrink: 0 }} />
+                )}
+                <strong style={{ fontSize: '0.96rem', fontWeight: 680 }}>
+                  {goalStatus.isGoalMet ? p.streak.dailyGoalMet : p.streak.dailyGoalProgress}
+                </strong>
+              </div>
+              <div className="meta-inline tabular-nums">
+                {goalStatus.reviewsDone}/{goalStatus.reviewsTarget} · {goalStatus.minutesDone}/{goalStatus.minutesTarget}m
+              </div>
+            </div>
+            <ChevronRight size={18} className="lg-chevron" />
+          </div>
+        </button>
+      </div>
+
+      {/* 4. One quiet inset group for next actions */}
+      <section className="lg-enter lg-enter-3">
+        <div className="lg-inset-group">
+          {shortcuts.map(({ route, title, description, icon: Icon, tone }) => (
+            <button
+              type="button"
+              className="lg-inset-row lg-inset-row-btn"
+              key={route}
+              onClick={() => openShortcut(route)}
+            >
+              <span className="lg-row-lead">
+                <span className={`lg-icon-badge lg-icon-sm ${tone}`}>
+                  <Icon size={17} />
+                </span>
+                <span className="lg-row-text">
+                  <span className="lg-row-title">{title}</span>
+                  <span className="lg-row-sub">{description}</span>
+                </span>
+              </span>
+              <ChevronRight size={17} className="lg-chevron" />
             </button>
           ))}
         </div>
       </section>
-      {stats && <section className="home-section">
-        <h2>{t.today}</h2>
-        <div className="home-metrics">
-          <div><span>{t.due}</span><strong>{stats.dueNowCount}</strong></div>
-          <div><span>{t.minutes}</span><strong>{Math.floor(stats.todayProgress.studySeconds / 60)}</strong></div>
-          <div><span>{t.accuracy}</span><strong>{stats.accuracyPercent === null ? '—' : stats.accuracyPercent + '%'}</strong></div>
-        </div>
-      </section>}
     </div>
   );
 }

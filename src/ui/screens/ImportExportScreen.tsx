@@ -19,6 +19,7 @@ import type {
 import type { Deck } from '@contracts/models';
 import { useApp } from '@app/ServicesContext';
 import { useI18n } from '@ui/i18n';
+import { ConfirmSheet } from '@ui/components/ConfirmSheet';
 
 const COLUMN_FIELD_OPTIONS: VocabColumnField[] = [
   'ignore',
@@ -69,6 +70,8 @@ export function ImportExportScreen() {
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [clearDoneMsg, setClearDoneMsg] = useState<string | null>(null);
+  const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<'import' | 'export'>('import');
 
   useEffect(() => {
     let active = true;
@@ -193,9 +196,14 @@ export function ImportExportScreen() {
     }
   };
 
-  const handleClearAll = async () => {
+  const handleClearAll = () => {
     if (!services.storage) return;
-    if (!window.confirm(dict.importExport.clearAllConfirm)) return;
+    setClearConfirmOpen(true);
+  };
+
+  const executeClearAll = async () => {
+    if (!services.storage) return;
+    setClearConfirmOpen(false);
     await services.storage.clearAllData();
     setPreview(null);
     setSelectedFile(null);
@@ -208,469 +216,464 @@ export function ImportExportScreen() {
     storageReady && services.importExport && services.storage
   );
 
+  const tabLabels =
+    dict.nav.importExport === 'Import'
+      ? { import: 'Import', export: 'Export & Backup', rules: 'Supported formats' }
+      : dict.nav.importExport === 'Імпорт'
+      ? { import: 'Імпорт', export: 'Експорт і копія', rules: 'Підтримувані формати' }
+      : { import: 'Импорт', export: 'Экспорт и копия', rules: 'Поддерживаемые форматы' };
+
   return (
-    <div className="stack" style={{ gap: '20px' }}>
-      <div className="page-header">
+    <div className="stack lg-page-calm">
+      <header className="page-header lg-enter">
         <div>
           <h1 className="page-title">{dict.importExport.title}</h1>
           <p className="page-subtitle">{dict.importExport.subtitle}</p>
         </div>
-      </div>
+      </header>
 
-      <div className="grid-2">
-        <section className="card stack">
-          <div className="row">
-            <FileUp size={19} />
-            <h2 className="card-title" style={{ margin: 0 }}>
-              {dict.importExport.importSectionTitle}
-            </h2>
-          </div>
-          <p className="card-desc">{dict.importExport.importSectionDesc}</p>
+      <nav className="lg-tab-bar lg-enter lg-enter-1" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'import'}
+          className={`lg-tab-btn ${activeTab === 'import' ? 'active' : ''}`}
+          onClick={() => setActiveTab('import')}
+        >
+          {tabLabels.import}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'export'}
+          className={`lg-tab-btn ${activeTab === 'export' ? 'active' : ''}`}
+          onClick={() => setActiveTab('export')}
+        >
+          {tabLabels.export}
+        </button>
+      </nav>
 
-          <input
-            ref={inputRef}
-            type="file"
-            accept=".txt,.csv,.tsv,.json,.xlsx"
-            style={{ display: 'none' }}
-            onChange={(e) => handleFilePicked(e.target.files?.[0] ?? null)}
-          />
+      {activeTab === 'import' && (
+        <div className="stack lg-enter" style={{ gap: 16 }}>
+          <section className="card stack" style={{ gap: 16 }}>
+            <input
+              ref={inputRef}
+              type="file"
+              accept=".txt,.csv,.tsv,.json,.xlsx"
+              style={{ display: 'none' }}
+              onChange={(e) => handleFilePicked(e.target.files?.[0] ?? null)}
+            />
 
-          <div
-            className="dropzone"
-            role="button"
-            tabIndex={0}
-            onClick={() => inputRef.current?.click()}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                inputRef.current?.click();
-              }
-            }}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              handleFilePicked(e.dataTransfer.files?.[0] ?? null);
-            }}
-          >
-            <FileSpreadsheet size={28} style={{ color: 'var(--accent-primary)' }} />
-            <strong>{dict.importExport.dropzoneTitle}</strong>
-            <span className="muted">{dict.importExport.dropzoneHint}</span>
-          </div>
-
-          {selectedFile ? (
             <div
-              className="stack"
-              style={{
-                padding: '12px',
-                borderRadius: '10px',
-                background: 'var(--bg-surface-alt)',
-                border: '1px solid var(--border-subtle)',
-                gap: '6px',
+              className="lg-dropzone"
+              role="button"
+              tabIndex={0}
+              onClick={() => inputRef.current?.click()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  inputRef.current?.click();
+                }
+              }}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                handleFilePicked(e.dataTransfer.files?.[0] ?? null);
               }}
             >
-              <div className="row-between">
-                <span className="muted">{dict.importExport.selectedFileLabel}</span>
-                <strong>{selectedFile.name}</strong>
+              <span className="lg-icon-badge lg-icon-lg cyan">
+                <FileSpreadsheet size={24} />
+              </span>
+              <strong style={{ fontSize: '1rem' }}>{dict.importExport.dropzoneTitle}</strong>
+              <span className="meta-inline">{dict.importExport.dropzoneHint}</span>
+            </div>
+
+            {selectedFile && (
+              <>
+                <div className="lg-sub-surface" style={{ borderRadius: 'var(--radius-md)', padding: 14 }}>
+                  <div className="row-between" style={{ paddingBottom: 6 }}>
+                    <span className="meta-inline">{dict.importExport.selectedFileLabel}</span>
+                    <strong>{selectedFile.name}</strong>
+                  </div>
+                  <div className="row-between" style={{ paddingBottom: 6 }}>
+                    <span className="meta-inline">{dict.importExport.fileSizeLabel}</span>
+                    <span className="tabular-nums">{Math.max(1, Math.round(selectedFile.size / 1024))} KB</span>
+                  </div>
+                  <div className="row-between">
+                    <span className="meta-inline">{dict.importExport.detectedFormatLabel}</span>
+                    <span
+                      style={{
+                        fontWeight: 700,
+                        fontSize: '0.84rem',
+                        color: detectedFormat ? 'var(--accent-primary)' : 'var(--status-warning)',
+                      }}
+                    >
+                      {detectedFormat ? detectedFormat.toUpperCase() : dict.importExport.unknownFormat}
+                    </span>
+                  </div>
+                </div>
+
+                {preview?.isBackupBundle ? (
+                  <div className="stack" style={{ gap: 10 }}>
+                    <div className="glass-alert info">{dict.importExport.backupDetectedTitle}</div>
+                    <div className="field-group">
+                      <label className="field-label">{dict.importExport.backupRestoreModeLabel}</label>
+                      <select
+                        className="select"
+                        value={backupRestoreMode}
+                        onChange={(e) => setBackupRestoreMode(e.target.value as 'merge' | 'replace')}
+                      >
+                        <option value="merge">{dict.importExport.backupMerge}</option>
+                        <option value="replace">{dict.importExport.backupReplace}</option>
+                      </select>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="bento-2" style={{ gap: 12 }}>
+                    {preview?.sheetNames && preview.sheetNames.length > 1 && (
+                      <div className="field-group">
+                        <label className="field-label">{dict.importExport.sheetSelectLabel}</label>
+                        <select
+                          className="select"
+                          value={selectedSheet}
+                          onChange={(e) => handleSheetChange(e.target.value)}
+                        >
+                          {preview.sheetNames.map((s) => (
+                            <option key={s} value={s}>
+                              {s}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
+                    <div className="field-group">
+                      <label className="field-label">{dict.importExport.targetDeckLabel}</label>
+                      <select
+                        className="select"
+                        value={targetDeckId}
+                        onChange={(e) => setTargetDeckId(e.target.value)}
+                      >
+                        {decks.length === 0 && (
+                          <option value="default">{dict.library.deckDefaultName}</option>
+                        )}
+                        {decks.map((d) => (
+                          <option key={d.id} value={d.id}>
+                            {d.title}
+                          </option>
+                        ))}
+                        <option value="__new__">{dict.importExport.createNewDeckOption}</option>
+                      </select>
+                    </div>
+
+                    <div className="field-group">
+                      <label className="field-label">{dict.importExport.duplicateStrategyLabel}</label>
+                      <select
+                        className="select"
+                        value={duplicateStrategy}
+                        onChange={(e) => setDuplicateStrategy(e.target.value as DuplicateStrategy)}
+                      >
+                        <option value="update">{dict.importExport.strategyUpdate}</option>
+                        <option value="skip">{dict.importExport.strategySkip}</option>
+                        <option value="duplicate">{dict.importExport.strategyDuplicate}</option>
+                      </select>
+                    </div>
+
+                    {targetDeckId === '__new__' && (
+                      <input
+                        className="input"
+                        value={newDeckTitle}
+                        onChange={(e) => setNewDeckTitle(e.target.value)}
+                        placeholder={dict.importExport.newDeckNamePlaceholder}
+                      />
+                    )}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  style={{ alignSelf: 'flex-start' }}
+                  disabled={!isReady || !selectedFile || !detectedFormat || isImporting}
+                  onClick={() => void handleRunImport()}
+                >
+                  <FileUp size={16} />
+                  <span>{dict.importExport.runImportButton}</span>
+                </button>
+              </>
+            )}
+
+            {isImporting && progress && (
+              <div className="stack" style={{ gap: 6 }}>
+                <div className="row-between meta-inline">
+                  <span>{dict.importExport.importingProgress}</span>
+                  <span className="tabular-nums">
+                    {progress.processedRows} / {progress.totalRows}
+                  </span>
+                </div>
+                <div className="lg-progress-bar">
+                  <span
+                    style={{
+                      width: `${
+                        progress.totalRows > 0
+                          ? Math.round((progress.processedRows / progress.totalRows) * 100)
+                          : 0
+                      }%`,
+                    }}
+                  />
+                </div>
               </div>
+            )}
+
+            {errorMessage && <div className="glass-alert warning">{errorMessage}</div>}
+          </section>
+
+          {preview && !preview.isBackupBundle ? (
+            <section className="card stack">
               <div className="row-between">
-                <span className="muted">{dict.importExport.fileSizeLabel}</span>
-                <span>{Math.max(1, Math.round(selectedFile.size / 1024))} KB</span>
-              </div>
-              <div className="row-between">
-                <span className="muted">{dict.importExport.detectedFormatLabel}</span>
-                <span className={`status-pill ${detectedFormat ? 'info' : 'warning'}`}>
-                  {detectedFormat
-                    ? detectedFormat.toUpperCase()
-                    : dict.importExport.unknownFormat}
+                <h2 className="card-title" style={{ margin: 0 }}>
+                  {dict.importExport.previewTitle}
+                </h2>
+                <span className="meta-inline tabular-nums">
+                  {dict.importExport.previewRowsCount}: {preview.totalRows}
                 </span>
               </div>
-            </div>
+
+              {preview.headers.length > 0 ? (
+                <div className="stack" style={{ gap: 8 }}>
+                  <span className="field-label">{dict.importExport.columnMappingTitle}</span>
+                  <div className="grid-3">
+                    {preview.headers.map((header) => (
+                      <div key={header} className="field-group">
+                        <label className="muted" style={{ fontFamily: 'var(--font-mono)' }}>
+                          {header}
+                        </label>
+                        <select
+                          className="select"
+                          value={columnMapping[header] ?? 'ignore'}
+                          onChange={(e) =>
+                            setColumnMapping((prev) => ({
+                              ...prev,
+                              [header]: e.target.value as VocabColumnField,
+                            }))
+                          }
+                        >
+                          {COLUMN_FIELD_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {dict.importExport.columnFields[opt]}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {preview.sampleRows.length > 0 ? (
+                <div className="stack" style={{ gap: 6 }}>
+                  <span className="field-label">{dict.importExport.samplePreviewTitle}</span>
+                  <div className="table-scroll">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          {preview.headers.map((h) => (
+                            <th key={h}>{h}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {preview.sampleRows.slice(0, 5).map((row, idx) => (
+                          <tr key={idx}>
+                            {preview.headers.map((h) => (
+                              <td key={h}>{row[h] ?? ''}</td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ) : null}
+            </section>
           ) : null}
 
-          {preview?.isBackupBundle ? (
-            <div className="stack" style={{ gap: '10px' }}>
-              <div className="notice-banner info">
-                {dict.importExport.backupDetectedTitle}
+          {importResult ? (
+            <section className="card stack">
+              <h2 className="card-title" style={{ margin: 0 }}>
+                {dict.importExport.importResultTitle}
+              </h2>
+              <div className="grid-stats">
+                <div className="stat-tile">
+                  <span className="stat-label">{dict.importExport.importedLabel}</span>
+                  <span className="stat-value">{importResult.importedCount}</span>
+                </div>
+                <div className="stat-tile">
+                  <span className="stat-label">{dict.importExport.updatedLabel}</span>
+                  <span className="stat-value">{importResult.updatedCount}</span>
+                </div>
+                <div className="stat-tile">
+                  <span className="stat-label">{dict.importExport.skippedLabel}</span>
+                  <span className="stat-value">{importResult.skippedCount}</span>
+                </div>
+                <div className="stat-tile">
+                  <span className="stat-label">{dict.importExport.errorsLabel}</span>
+                  <span className="stat-value">{importResult.errorCount}</span>
+                </div>
               </div>
-              <div className="field-group">
-                <label className="field-label">
-                  {dict.importExport.backupRestoreModeLabel}
-                </label>
-                <select
-                  className="select"
-                  value={backupRestoreMode}
-                  onChange={(e) =>
-                    setBackupRestoreMode(e.target.value as 'merge' | 'replace')
-                  }
-                >
-                  <option value="merge">{dict.importExport.backupMerge}</option>
-                  <option value="replace">{dict.importExport.backupReplace}</option>
-                </select>
-              </div>
+
+              {importResult.issues.length > 0 ? (
+                <div className="stack" style={{ gap: 6 }}>
+                  <span className="field-label">{dict.importExport.issuesListTitle}</span>
+                  <div className="table-scroll">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th>{dict.importExport.rowPrefix}</th>
+                          <th>Code</th>
+                          <th>Message</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {importResult.issues.slice(0, 30).map((issue, idx) => (
+                          <tr key={idx}>
+                            <td>{issue.rowNumber}</td>
+                            <td>{issue.code}</td>
+                            <td>{issue.message}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
+          <details className="lg-disclosure">
+            <summary>
+              <span>{tabLabels.rules}</span>
+            </summary>
+            <div className="lg-disclosure-body">
+              <ul
+                style={{
+                  margin: 0,
+                  paddingLeft: 18,
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1.65,
+                  fontSize: '0.88rem',
+                }}
+              >
+                <li>{dict.importExport.formatTxtRule}</li>
+                <li>{dict.importExport.formatCsvRule}</li>
+                <li>{dict.importExport.formatJsonRule}</li>
+                <li>{dict.importExport.formatXlsxRule}</li>
+              </ul>
             </div>
-          ) : (
-            <>
-              {preview?.sheetNames && preview.sheetNames.length > 1 ? (
-                <div className="field-group">
-                  <label className="field-label">
-                    {dict.importExport.sheetSelectLabel}
-                  </label>
+          </details>
+        </div>
+      )}
+
+      {activeTab === 'export' && (
+        <div className="stack lg-enter" style={{ gap: 20 }}>
+          <section>
+            <div className="row-between" style={{ marginBottom: 8, paddingInline: 6, flexWrap: 'wrap', gap: 8 }}>
+              <h2 className="lg-section-label" style={{ margin: 0, padding: 0 }}>
+                {dict.importExport.exportSectionTitle}
+              </h2>
+              <span className="meta-inline">
+                {dict.importExport.lastBackupLabel}:{' '}
+                {settings.lastBackupAt
+                  ? new Date(settings.lastBackupAt).toLocaleString()
+                  : dict.importExport.neverBackedUp}
+              </span>
+            </div>
+
+            <div className="lg-inset-group">
+              {decks.length > 0 && (
+                <div className="lg-inset-row" style={{ flexWrap: 'wrap' }}>
+                  <span className="lg-row-title">{dict.importExport.exportDeckScopeLabel}</span>
                   <select
                     className="select"
-                    value={selectedSheet}
-                    onChange={(e) => handleSheetChange(e.target.value)}
+                    style={{ width: 'auto', minWidth: 180 }}
+                    value={exportDeckId}
+                    onChange={(e) => setExportDeckId(e.target.value)}
                   >
-                    {preview.sheetNames.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
+                    <option value="all">{dict.library.filterAllDecks}</option>
+                    {decks.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.title}
                       </option>
                     ))}
                   </select>
                 </div>
-              ) : null}
+              )}
 
-              <div className="field-group">
-                <label className="field-label">{dict.importExport.targetDeckLabel}</label>
-                <select
-                  className="select"
-                  value={targetDeckId}
-                  onChange={(e) => setTargetDeckId(e.target.value)}
+              {(
+                [
+                  { fmt: 'json_backup' as const, label: dict.importExport.exportJsonBackup, tone: 'blue' as const },
+                  { fmt: 'csv' as const, label: dict.importExport.exportCsv, tone: 'teal' as const },
+                  { fmt: 'xlsx' as const, label: dict.importExport.exportXlsx, tone: 'emerald' as const },
+                  { fmt: 'txt' as const, label: dict.importExport.exportTxt, tone: 'slate' as const },
+                ]
+              ).map(({ fmt, label, tone }) => (
+                <button
+                  key={fmt}
+                  type="button"
+                  className="lg-inset-row lg-inset-row-btn"
+                  disabled={!isReady}
+                  onClick={() => void handleExport(fmt)}
                 >
-                  {decks.length === 0 ? (
-                    <option value="default">{dict.library.deckDefaultName}</option>
-                  ) : null}
-                  {decks.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.title}
-                    </option>
-                  ))}
-                  <option value="__new__">
-                    {dict.importExport.createNewDeckOption}
-                  </option>
-                </select>
-              </div>
-
-              {targetDeckId === '__new__' ? (
-                <input
-                  className="input"
-                  value={newDeckTitle}
-                  onChange={(e) => setNewDeckTitle(e.target.value)}
-                  placeholder={dict.importExport.newDeckNamePlaceholder}
-                />
-              ) : null}
-
-              <div className="field-group">
-                <label className="field-label">
-                  {dict.importExport.duplicateStrategyLabel}
-                </label>
-                <select
-                  className="select"
-                  value={duplicateStrategy}
-                  onChange={(e) =>
-                    setDuplicateStrategy(e.target.value as DuplicateStrategy)
-                  }
-                >
-                  <option value="update">{dict.importExport.strategyUpdate}</option>
-                  <option value="skip">{dict.importExport.strategySkip}</option>
-                  <option value="duplicate">
-                    {dict.importExport.strategyDuplicate}
-                  </option>
-                </select>
-              </div>
-            </>
-          )}
-
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={!isReady || !selectedFile || !detectedFormat || isImporting}
-            onClick={() => void handleRunImport()}
-          >
-            {dict.importExport.runImportButton}
-          </button>
-
-          {isImporting && progress ? (
-            <div className="stack" style={{ gap: '6px' }}>
-              <div className="row-between muted">
-                <span>{dict.importExport.importingProgress}</span>
-                <span>
-                  {progress.processedRows} / {progress.totalRows}
-                </span>
-              </div>
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{
-                    width: `${
-                      progress.totalRows > 0
-                        ? Math.round(
-                            (progress.processedRows / progress.totalRows) * 100
-                          )
-                        : 0
-                    }%`,
-                  }}
-                />
-              </div>
+                  <span className="lg-row-lead">
+                    <span className={`lg-icon-badge lg-icon-sm ${tone}`}>
+                      {fmt === 'json_backup' ? <ShieldCheck size={16} /> : <Download size={16} />}
+                    </span>
+                    <span className="lg-row-title">{label}</span>
+                  </span>
+                  <Download size={17} className="lg-chevron" />
+                </button>
+              ))}
             </div>
-          ) : null}
+          </section>
 
-          {errorMessage ? (
-            <div className="notice-banner warning">{errorMessage}</div>
-          ) : null}
-        </section>
-
-        <section className="card stack">
-          <div className="row">
-            <ShieldCheck size={19} />
-            <h2 className="card-title" style={{ margin: 0 }}>
-              {dict.importExport.exportSectionTitle}
-            </h2>
-          </div>
-          <p className="card-desc">{dict.importExport.exportSectionDesc}</p>
-
-          <div
-            className="row-between"
-            style={{
-              padding: '10px 12px',
-              borderRadius: '10px',
-              background: 'var(--bg-surface-alt)',
-            }}
-          >
-            <span className="muted">{dict.importExport.lastBackupLabel}</span>
-            <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>
-              {settings.lastBackupAt
-                ? new Date(settings.lastBackupAt).toLocaleString()
-                : dict.importExport.neverBackedUp}
-            </span>
-          </div>
-
-          {decks.length > 0 ? (
-            <div className="field-group">
-              <label className="field-label">
-                {dict.importExport.exportDeckScopeLabel}
-              </label>
-              <select
-                className="select"
-                value={exportDeckId}
-                onChange={(e) => setExportDeckId(e.target.value)}
-              >
-                <option value="all">{dict.library.filterAllDecks}</option>
-                {decks.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.title}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : null}
-
-          <div className="stack" style={{ gap: '10px' }}>
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={!isReady}
-              onClick={() => void handleExport('json_backup')}
-            >
-              <Download size={16} />
-              <span>{dict.importExport.exportJsonBackup}</span>
-            </button>
-            <button
-              type="button"
-              className="btn"
-              disabled={!isReady}
-              onClick={() => void handleExport('csv')}
-            >
-              <Download size={16} />
-              <span>{dict.importExport.exportCsv}</span>
-            </button>
-            <button
-              type="button"
-              className="btn"
-              disabled={!isReady}
-              onClick={() => void handleExport('xlsx')}
-            >
-              <Download size={16} />
-              <span>{dict.importExport.exportXlsx}</span>
-            </button>
-            <button
-              type="button"
-              className="btn"
-              disabled={!isReady}
-              onClick={() => void handleExport('txt')}
-            >
-              <Download size={16} />
-              <span>{dict.importExport.exportTxt}</span>
-            </button>
-          </div>
-
-          <div
-            className="stack"
-            style={{
-              marginTop: 8,
-              paddingTop: 12,
-              borderTop: '1px solid var(--border-subtle)',
-              gap: '8px',
-            }}
-          >
-            <span className="field-label">{dict.importExport.dangerZoneTitle}</span>
-            <button
-              type="button"
-              className="btn btn-danger btn-sm"
-              disabled={!isReady}
-              onClick={() => void handleClearAll()}
-            >
-              <Trash2 size={15} />
-              <span>{dict.importExport.clearAllButton}</span>
-            </button>
-            {clearDoneMsg ? (
-              <div className="notice-banner info">{clearDoneMsg}</div>
-            ) : null}
-          </div>
-        </section>
-      </div>
-
-      {/* Preview & Column Mapping */}
-      {preview && !preview.isBackupBundle ? (
-        <section className="card stack">
-          <div className="row-between">
-            <h2 className="card-title" style={{ margin: 0 }}>
-              {dict.importExport.previewTitle}
-            </h2>
-            <span className="status-pill info">
-              {dict.importExport.previewRowsCount}: {preview.totalRows}
-            </span>
-          </div>
-
-          {preview.headers.length > 0 ? (
-            <div className="stack" style={{ gap: '8px' }}>
-              <span className="field-label">
-                {dict.importExport.columnMappingTitle}
-              </span>
-              <div className="grid-3">
-                {preview.headers.map((header) => (
-                  <div key={header} className="field-group">
-                    <label className="muted" style={{ fontFamily: 'var(--font-mono)' }}>
-                      {header}
-                    </label>
-                    <select
-                      className="select"
-                      value={columnMapping[header] ?? 'ignore'}
-                      onChange={(e) =>
-                        setColumnMapping((prev) => ({
-                          ...prev,
-                          [header]: e.target.value as VocabColumnField,
-                        }))
-                      }
-                    >
-                      {COLUMN_FIELD_OPTIONS.map((opt) => (
-                        <option key={opt} value={opt}>
-                          {dict.importExport.columnFields[opt]}
-                        </option>
-                      ))}
-                    </select>
+          <section>
+            <h2 className="lg-section-label">{dict.importExport.dangerZoneTitle}</h2>
+            <div className="lg-inset-group">
+              <div className="lg-inset-row" style={{ flexWrap: 'wrap', gap: 12 }}>
+                <div className="lg-row-lead">
+                  <span className="lg-icon-badge lg-icon-sm red">
+                    <Trash2 size={16} />
+                  </span>
+                  <div className="lg-row-text">
+                    <span className="lg-row-title">{dict.importExport.clearAllButton}</span>
+                    {clearDoneMsg && <span className="lg-row-sub">{clearDoneMsg}</span>}
                   </div>
-                ))}
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  disabled={!isReady}
+                  onClick={() => void handleClearAll()}
+                >
+                  <Trash2 size={15} />
+                  <span>{dict.importExport.clearAllButton}</span>
+                </button>
               </div>
             </div>
-          ) : null}
+          </section>
+        </div>
+      )}
 
-          {preview.sampleRows.length > 0 ? (
-            <div className="stack" style={{ gap: '6px' }}>
-              <span className="field-label">{dict.importExport.samplePreviewTitle}</span>
-              <div className="table-scroll">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      {preview.headers.map((h) => (
-                        <th key={h}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {preview.sampleRows.slice(0, 5).map((row, idx) => (
-                      <tr key={idx}>
-                        {preview.headers.map((h) => (
-                          <td key={h}>{row[h] ?? ''}</td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          ) : null}
-        </section>
-      ) : null}
-
-      {/* Import Result & Issues */}
-      {importResult ? (
-        <section className="card stack">
-          <h2 className="card-title" style={{ margin: 0 }}>
-            {dict.importExport.importResultTitle}
-          </h2>
-          <div className="grid-stats">
-            <div className="stat-tile">
-              <span className="stat-label">{dict.importExport.importedLabel}</span>
-              <span className="stat-value">{importResult.importedCount}</span>
-            </div>
-            <div className="stat-tile">
-              <span className="stat-label">{dict.importExport.updatedLabel}</span>
-              <span className="stat-value">{importResult.updatedCount}</span>
-            </div>
-            <div className="stat-tile">
-              <span className="stat-label">{dict.importExport.skippedLabel}</span>
-              <span className="stat-value">{importResult.skippedCount}</span>
-            </div>
-            <div className="stat-tile">
-              <span className="stat-label">{dict.importExport.errorsLabel}</span>
-              <span className="stat-value">{importResult.errorCount}</span>
-            </div>
-          </div>
-
-          {importResult.issues.length > 0 ? (
-            <div className="stack" style={{ gap: '6px' }}>
-              <span className="field-label">{dict.importExport.issuesListTitle}</span>
-              <div className="table-scroll">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>{dict.importExport.rowPrefix}</th>
-                      <th>Code</th>
-                      <th>Message</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {importResult.issues.slice(0, 30).map((issue, idx) => (
-                      <tr key={idx}>
-                        <td>{issue.rowNumber}</td>
-                        <td>{issue.code}</td>
-                        <td>{issue.message}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          ) : null}
-        </section>
-      ) : null}
-
-      <section className="card stack">
-        <h2 className="card-title">{dict.importExport.formatRulesTitle}</h2>
-        <ul
-          style={{
-            margin: 0,
-            paddingLeft: '20px',
-            color: 'var(--text-secondary)',
-            lineHeight: 1.7,
-          }}
-        >
-          <li>{dict.importExport.formatTxtRule}</li>
-          <li>{dict.importExport.formatCsvRule}</li>
-          <li>{dict.importExport.formatJsonRule}</li>
-          <li>{dict.importExport.formatXlsxRule}</li>
-        </ul>
-      </section>
+      <ConfirmSheet
+        open={clearConfirmOpen}
+        title={dict.importExport.clearAllButton}
+        description={dict.importExport.clearAllConfirm}
+        confirmLabel={dict.common.delete}
+        cancelLabel={dict.common.cancel}
+        tone="danger"
+        onCancel={() => setClearConfirmOpen(false)}
+        onConfirm={() => void executeClearAll()}
+      />
     </div>
   );
 }

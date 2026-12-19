@@ -15,6 +15,7 @@ import { useI18n } from '@ui/i18n';
 import { EmptyState } from '@ui/components/EmptyState';
 import { ExamResourceCatalog } from '@ui/components/ExamResourceCatalog';
 import { ExamWorkspace } from '@ui/components/ExamWorkspace';
+import { StarterPacksCard } from '@ui/components/StarterPacksCard';
 
 const NMT_TOPICS: NmtTopic[] = [
   'general',
@@ -47,6 +48,7 @@ export function NmtPrepScreen() {
   const [entries, setEntries] = useState<VocabEntry[]>([]);
   const [attempts, setAttempts] = useState<NmtAttempt[]>([]);
   const [buildWarning, setBuildWarning] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'official' | 'generator' | 'history'>('official');
 
   // Active exam runner state
   const [activeSet, setActiveSet] = useState<NmtQuestionSet | null>(null);
@@ -363,168 +365,257 @@ export function NmtPrepScreen() {
     title: string;
     desc: string;
     icon: React.ReactNode;
+    tone: 'blue' | 'cyan' | 'teal' | 'amber';
   }> = [
     {
       id: 'nmt_use_of_english',
       title: dict.nmt.sections.useOfEnglishTitle,
       desc: dict.nmt.sections.useOfEnglishDesc,
       icon: <CheckSquare size={20} />,
+      tone: 'blue',
     },
     {
       id: 'nmt_vocabulary',
       title: dict.nmt.sections.vocabContextTitle,
       desc: dict.nmt.sections.vocabContextDesc,
       icon: <Sparkles size={20} />,
+      tone: 'cyan',
     },
     {
       id: 'nmt_matching',
       title: dict.nmt.sections.matchingTitle,
       desc: dict.nmt.sections.matchingDesc,
       icon: <Link2 size={20} />,
+      tone: 'teal',
     },
     {
       id: 'nmt_mock',
       title: dict.nmt.sections.mockExamTitle,
       desc: dict.nmt.sections.mockExamDesc,
       icon: <Clock size={20} />,
+      tone: 'amber',
     },
   ];
 
+  const tabLabels =
+    language === 'ru'
+      ? { official: 'Официальные', generator: 'Генератор', history: 'История' }
+      : language === 'uk'
+      ? { official: 'Офіційні', generator: 'Генератор', history: 'Історія' }
+      : { official: 'Official', generator: 'Generator', history: 'History' };
+
+  const modeLabel = (mode: string) => {
+    switch (mode) {
+      case 'nmt_use_of_english':
+        return dict.nmt.sections.useOfEnglishTitle;
+      case 'nmt_vocabulary':
+        return dict.nmt.sections.vocabContextTitle;
+      case 'nmt_matching':
+        return dict.nmt.sections.matchingTitle;
+      case 'nmt_mock':
+        return dict.nmt.sections.mockExamTitle;
+      default:
+        return mode.replace(/_/g, ' ');
+    }
+  };
+
+  const genOptionsLabel =
+    language === 'ru'
+      ? 'Тема, количество вопросов и таймер'
+      : language === 'uk'
+      ? 'Тема, кількість питань і таймер'
+      : 'Topic, count & timer';
+
   return (
-    <div className="stack" style={{ gap: '20px' }}>
-      <div className="page-header">
+    <div className="stack lg-page-calm">
+      <header className="page-header lg-enter">
         <div>
           <h1 className="page-title">{dict.nmt.title}</h1>
           <p className="page-subtitle">{dict.nmt.subtitle}</p>
         </div>
-      </div>
+      </header>
 
-      <ExamWorkspace />
-      <ExamResourceCatalog />
+      <nav className="lg-tab-bar lg-enter lg-enter-1" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'official'}
+          className={`lg-tab-btn ${activeTab === 'official' ? 'active' : ''}`}
+          onClick={() => setActiveTab('official')}
+        >
+          {tabLabels.official}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'generator'}
+          className={`lg-tab-btn ${activeTab === 'generator' ? 'active' : ''}`}
+          onClick={() => setActiveTab('generator')}
+        >
+          {tabLabels.generator}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'history'}
+          className={`lg-tab-btn ${activeTab === 'history' ? 'active' : ''}`}
+          onClick={() => setActiveTab('history')}
+        >
+          {tabLabels.history}
+          {attempts.length > 0 ? ` (${attempts.length})` : ''}
+        </button>
+      </nav>
 
-      <section className="card">
-        <div className="grid-3">
-          <div className="field-group">
-            <label className="field-label">{dict.nmt.topicFilter}</label>
-            <select
-              className="select"
-              value={selectedTopic}
-              onChange={(e) => setSelectedTopic(e.target.value as NmtTopic | 'all')}
-            >
-              <option value="all">{dict.nmt.allTopics}</option>
-              {NMT_TOPICS.map((topic) => (
-                <option key={topic} value={topic}>
-                  {dict.nmt.topics[topic]}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="field-group">
-            <label className="field-label">{dict.nmt.questionCountLabel}</label>
-            <select
-              className="select"
-              value={questionCount}
-              onChange={(e) => setQuestionCount(Number(e.target.value))}
-            >
-              {[5, 10, 12, 16, 20, 32].map((count) => (
-                <option key={count} value={count}>
-                  {count}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="field-group">
-            <label className="field-label">{dict.nmt.timerLabel}</label>
-            <select
-              className="select"
-              value={timeLimitMinutes}
-              onChange={(e) => setTimeLimitMinutes(Number(e.target.value))}
-            >
-              {[10, 15, 25, 45, 60].map((mins) => (
-                <option key={mins} value={mins}>
-                  {mins} {dict.nmt.minutesUnit}
-                </option>
-              ))}
-            </select>
-          </div>
+      {activeTab === 'official' && (
+        <div className="stack lg-enter" style={{ gap: 20 }}>
+          <ExamWorkspace />
+          <ExamResourceCatalog />
         </div>
-      </section>
+      )}
 
-      {buildWarning ? (
-        <div className="notice-banner warning">{buildWarning}</div>
-      ) : null}
-
-      <div className="grid-2">
-        {nmtSections.map((sec) => (
-          <article
-            key={sec.id}
-            className="card stack"
-            style={{ justifyContent: 'space-between' }}
-          >
-            <div className="stack" style={{ gap: '8px' }}>
-              <div className="row" style={{ color: 'var(--accent-primary)' }}>
-                {sec.icon}
-                <h2
-                  className="card-title"
-                  style={{ margin: 0, color: 'var(--text-primary)' }}
+      {activeTab === 'generator' && (
+        <div className="stack lg-enter" style={{ gap: 16 }}>
+          {entries.length < 2 ? (
+            <div className="stack" style={{ gap: 16 }}>
+              <StarterPacksCard compact />
+              <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setActiveTab('official')}
                 >
-                  {sec.title}
-                </h2>
+                  {tabLabels.official}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => setRoute('import-export')}
+                >
+                  {dict.common.goToImport}
+                </button>
               </div>
-              <p className="card-desc">{sec.desc}</p>
             </div>
-            <div className="row" style={{ marginTop: 8 }}>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                disabled={entries.length < 2}
-                onClick={() => startNmtMode(sec.id)}
-              >
-                {dict.common.start}
-              </button>
-            </div>
-          </article>
-        ))}
-      </div>
+          ) : (
+            <>
+              {buildWarning && <div className="glass-alert warning">{buildWarning}</div>}
 
-      <section className="stack">
-        <h2 className="card-title">{dict.nmt.attemptsHistoryTitle}</h2>
-        {attempts.length === 0 ? (
-          <EmptyState
-            icon={<GraduationCap size={24} />}
-            title={dict.nmt.emptyTitle}
-            description={dict.nmt.emptyDescription}
-            actions={
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => setRoute('import-export')}
-              >
-                {dict.common.goToImport}
-              </button>
-            }
-          />
-        ) : (
-          <div className="stack">
-            {attempts.map((a) => (
-              <div key={a.id} className="card row-between">
-                <div>
-                  <strong>{a.mode}</strong>
-                  <div className="muted">
-                    {new Date(a.completedAt).toLocaleString()}
-                    {a.topic ? ` · ${dict.nmt.topics[a.topic]}` : ''}
+              <div className="bento-2">
+                {nmtSections.map((sec) => (
+                  <button
+                    key={sec.id}
+                    type="button"
+                    className="lg-mode-tile"
+                    onClick={() => startNmtMode(sec.id)}
+                  >
+                    <span className={`lg-icon-badge ${sec.tone}`}>{sec.icon}</span>
+                    <div>
+                      <div style={{ fontSize: '0.98rem', fontWeight: 660, color: 'var(--text-primary)' }}>
+                        {sec.title}
+                      </div>
+                      <div className="meta-inline" style={{ marginTop: 2 }}>
+                        {sec.desc}
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              <details className="lg-disclosure">
+                <summary>
+                  <span>
+                    {genOptionsLabel} · {questionCount} / {timeLimitMinutes} {dict.nmt.minutesUnit}
+                  </span>
+                </summary>
+                <div className="lg-disclosure-body bento-3" style={{ gap: 10 }}>
+                  <div className="field-group">
+                    <label className="field-label">{dict.nmt.topicFilter}</label>
+                    <select
+                      className="select"
+                      value={selectedTopic}
+                      onChange={(e) => setSelectedTopic(e.target.value as NmtTopic | 'all')}
+                    >
+                      <option value="all">{dict.nmt.allTopics}</option>
+                      {NMT_TOPICS.map((topic) => (
+                        <option key={topic} value={topic}>
+                          {dict.nmt.topics[topic]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="field-group">
+                    <label className="field-label">{dict.nmt.questionCountLabel}</label>
+                    <select
+                      className="select"
+                      value={questionCount}
+                      onChange={(e) => setQuestionCount(Number(e.target.value))}
+                    >
+                      {[5, 10, 12, 16, 20, 32].map((count) => (
+                        <option key={count} value={count}>
+                          {count}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="field-group">
+                    <label className="field-label">{dict.nmt.timerLabel}</label>
+                    <select
+                      className="select"
+                      value={timeLimitMinutes}
+                      onChange={(e) => setTimeLimitMinutes(Number(e.target.value))}
+                    >
+                      {[10, 15, 25, 45, 60].map((mins) => (
+                        <option key={mins} value={mins}>
+                          {mins} {dict.nmt.minutesUnit}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
-                <span className="status-pill info">
-                  {a.score} / {a.maxScore}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+              </details>
+            </>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'history' && (
+        <section className="stack lg-enter" style={{ gap: 12 }}>
+          {attempts.length === 0 ? (
+            <EmptyState
+              icon={<GraduationCap size={26} />}
+              title={dict.nmt.emptyTitle}
+              description={dict.nmt.emptyDescription}
+              actions={
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => setActiveTab('official')}
+                >
+                  {tabLabels.official}
+                </button>
+              }
+            />
+          ) : (
+            <div className="lg-inset-group">
+              {attempts.map((a) => (
+                <div key={a.id} className="lg-inset-row">
+                  <div className="lg-row-text">
+                    <span className="lg-row-title">{modeLabel(a.mode)}</span>
+                    <span className="lg-row-sub">
+                      {new Date(a.completedAt).toLocaleString()}
+                      {a.topic ? ` · ${dict.nmt.topics[a.topic]}` : ''}
+                    </span>
+                  </div>
+                  <strong className="tabular-nums" style={{ color: 'var(--accent-primary)' }}>
+                    {a.score} / {a.maxScore}
+                  </strong>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }

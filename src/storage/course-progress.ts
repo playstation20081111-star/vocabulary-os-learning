@@ -139,3 +139,47 @@ export async function mergeCourseProgress(json: string): Promise<void> {
     }
   });
 }
+
+export async function listCourseCheckpoints(): Promise<CourseCheckpoint[]> {
+  return (await getDatabase().checkpoints.toArray()).map((row) =>
+    CheckpointSchema.parse(row)
+  );
+}
+
+export async function applyCourseSnapshot(snapshot: {
+  completed: CourseProgress[];
+  checkpoints: CourseCheckpoint[];
+  examAttempts: OfficialAttempt[];
+  plan: CoursePlan;
+}): Promise<void> {
+  const db = getDatabase();
+  await db.transaction(
+    'rw',
+    [db.completed, db.checkpoints, db.examAttempts, db.plans],
+    async () => {
+      await Promise.all([
+        db.completed.clear(),
+        db.checkpoints.clear(),
+        db.examAttempts.clear(),
+      ]);
+      await db.plans.put(CoursePlanSchema.parse(snapshot.plan));
+      if (snapshot.completed.length > 0) {
+        await db.completed.bulkPut(
+          snapshot.completed.map((row) => CourseProgressSchema.parse(row))
+        );
+      }
+      const completedSet = new Set(snapshot.completed.map((c) => c.unitId));
+      const activeCheckpoints = snapshot.checkpoints
+        .filter((cp) => !completedSet.has(cp.unitId))
+        .map((cp) => CheckpointSchema.parse(cp));
+      if (activeCheckpoints.length > 0) {
+        await db.checkpoints.bulkPut(activeCheckpoints);
+      }
+      if (snapshot.examAttempts.length > 0) {
+        await db.examAttempts.bulkPut(
+          snapshot.examAttempts.map((a) => OfficialAttemptSchema.parse(a))
+        );
+      }
+    }
+  );
+}

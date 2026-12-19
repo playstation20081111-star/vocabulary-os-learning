@@ -15,21 +15,58 @@ export function ExamResourceCatalog() {
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState(false);
   const resources = filterExamResources(query);
+  const visible = expanded || query.trim() ? resources : resources.slice(0, 5);
   return (
-    <section className="card stack exam-catalog">
-      <div><h2 className="card-title">{t.title}</h2><p className="card-desc">{t.hint}</p></div>
-      <label className="exam-search"><Search size={18} /><input value={query} onChange={event => setQuery(event.target.value)} placeholder={t.search} aria-label={t.search} /></label>
-      <div className="exam-resource-list">
-        {resources.length === 0 && <p className="muted">{t.empty}</p>}
-        {(expanded || query.trim() ? resources : resources.slice(0, 6)).map(resource => (
-          <a key={resource.id} href={resource.url} target="_blank" rel="noopener noreferrer" className="exam-resource" aria-label={t.open + ' ' + resource.name + ' ' + (resource.year ?? '')}>
-            <span><strong>{resource.name}</strong><small>{resource.region}{resource.year ? ' · ' + resource.year : ''}{resource.variant ? ' · ' + t.variant + ' ' + resource.variant : ''}</small></span>
-            <ExternalLink size={16} />
-          </a>
-        ))}
+    <section className="stack" style={{ gap: 10 }}>
+      <h2 className="lg-section-label">{t.title}</h2>
+      <div className="lg-search-wrap" style={{ flex: 'none' }}>
+        <Search size={16} />
+        <input
+          type="search"
+          className="lg-search-input"
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+          placeholder={t.search}
+          aria-label={t.search}
+        />
       </div>
-      {!query.trim() && <button type="button" className="btn" onClick={() => setExpanded(value => !value)}>{expanded ? t.less : t.more}</button>}
-      <p className="muted">{t.note}</p>
+      {resources.length === 0 ? (
+        <p className="meta-inline" style={{ paddingInline: 6 }}>{t.empty}</p>
+      ) : (
+        <div className="lg-inset-group">
+          {visible.map(resource => (
+            <a
+              key={resource.id}
+              href={resource.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="lg-inset-row lg-inset-row-btn"
+              style={{ textDecoration: 'none', color: 'inherit' }}
+              aria-label={t.open + ' ' + resource.name + ' ' + (resource.year ?? '')}
+            >
+              <span className="lg-row-text">
+                <span className="lg-row-title">{resource.name}</span>
+                <span className="lg-row-sub">
+                  {resource.region}
+                  {resource.year ? ' · ' + resource.year : ''}
+                  {resource.variant ? ' · ' + t.variant + ' ' + resource.variant : ''}
+                </span>
+              </span>
+              <ExternalLink size={16} className="lg-chevron" />
+            </a>
+          ))}
+        </div>
+      )}
+      {!query.trim() && resources.length > 5 && (
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          style={{ alignSelf: 'flex-start' }}
+          onClick={() => setExpanded(value => !value)}
+        >
+          {expanded ? t.less : t.more}
+        </button>
+      )}
     </section>
   );
 }

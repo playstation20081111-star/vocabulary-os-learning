@@ -1,4 +1,4 @@
-import type { ReminderSettings } from '@contracts/models';
+import type { NotificationEventType, ReminderSettings } from '@contracts/models';
 
 export type BrowserNotificationSupport =
   | 'unsupported'
@@ -32,6 +32,41 @@ export function getLocalDateKey(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+function parseTimeMinutes(hhmm: string | undefined, fallback: string): number | null {
+  const raw = hhmm ?? fallback;
+  const [hhStr, mmStr] = raw.split(':');
+  const hh = Number(hhStr);
+  const mm = Number(mmStr);
+  if (!Number.isFinite(hh) || !Number.isFinite(mm)) return null;
+  return hh * 60 + mm;
+}
+
+export function wasNotifiedToday(
+  reminders: ReminderSettings,
+  type: NotificationEventType,
+  now: Date = new Date()
+): boolean {
+  const todayKey = getLocalDateKey(now);
+  if (type === 'daily' && reminders.lastNotifiedDate === todayKey) return true;
+  return reminders.lastNotifiedByType?.[type] === todayKey;
+}
+
+export function markNotificationSent(
+  reminders: ReminderSettings,
+  type: NotificationEventType,
+  now: Date = new Date()
+): ReminderSettings {
+  const todayKey = getLocalDateKey(now);
+  return {
+    ...reminders,
+    lastNotifiedDate: type === 'daily' ? todayKey : reminders.lastNotifiedDate,
+    lastNotifiedByType: {
+      ...reminders.lastNotifiedByType,
+      [type]: todayKey,
+    },
+  };
+}
+
 export function isReminderDueNow(
   reminders: ReminderSettings,
   now: Date = new Date()
@@ -40,16 +75,65 @@ export function isReminderDueNow(
   const day = now.getDay(); // 0 = Sun .. 6 = Sat
   if (!reminders.daysOfWeek.includes(day)) return false;
 
-  const [hhStr, mmStr] = reminders.timeLocal.split(':');
-  const hh = Number(hhStr);
-  const mm = Number(mmStr);
-  if (!Number.isFinite(hh) || !Number.isFinite(mm)) return false;
+  const targetMinutes = parseTimeMinutes(reminders.timeLocal, '19:00');
+  if (targetMinutes === null) return false;
 
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
-  const targetMinutes = hh * 60 + mm;
-  const todayIsoDate = getLocalDateKey(now);
+  return currentMinutes >= targetMinutes && !wasNotifiedToday(reminders, 'daily', now);
+}
 
-  return currentMinutes >= targetMinutes && reminders.lastNotifiedDate !== todayIsoDate;
+export function isStreakRiskDueNow(
+  reminders: ReminderSettings,
+  currentStreak: number,
+  isActiveToday: boolean,
+  now: Date = new Date()
+): boolean {
+  if (!reminders.streakRiskEnabled) return false;
+  if (currentStreak <= 0 || isActiveToday) return false;
+  const targetMinutes = parseTimeMinutes(reminders.streakRiskTimeLocal, '21:00');
+  if (targetMinutes === null) return false;
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  return currentMinutes >= targetMinutes && !wasNotifiedToday(reminders, 'streakRisk', now);
+}
+
+export function shouldNotifyGoalCompleted(
+  reminders: ReminderSettings,
+  isGoalMet: boolean,
+  now: Date = new Date()
+): boolean {
+  if (reminders.goalCompletedEnabled === false) return false;
+  if (!isGoalMet) return false;
+  return !wasNotifiedToday(reminders, 'goalCompleted', now);
+}
+
+export function shouldNotifyNewStreakRecord(
+  reminders: ReminderSettings,
+  currentStreak: number,
+  previousLongestStreak: number,
+  now: Date = new Date()
+): boolean {
+  if (reminders.streakRecordEnabled === false) return false;
+  if (currentStreak < 2 || currentStreak <= previousLongestStreak) return false;
+  return !wasNotifiedToday(reminders, 'streakRecord', now);
+}
+
+export function showBrowserNotificationIfPermitted(
+  title: string,
+  body: string,
+  tag: string
+): boolean {
+  if (typeof window === 'undefined' || !('Notification' in window)) return false;
+  if (Notification.permission !== 'granted') return false;
+  try {
+    new Notification(title, {
+      body,
+      tag,
+      icon: '/pwa-192x192.png',
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 const ICS_DAYS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'] as const;

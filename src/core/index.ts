@@ -326,3 +326,15 @@ const filter: IVocabFilterService = {
 };
 
 export function createCoreServices(): CoreServices { return { srs: makeSrs(), exercises, nmt: createNmt(), stats, filter }; }
+export {
+  collectActiveDateKeys,
+  computeDailyGoalStatus,
+  computeStreakSummary,
+  isoToLocalDateKey,
+  toLocalDateKey,
+  type CourseCompletionLike,
+  type DailyGoalStatus,
+  type ExamAttemptLike,
+  type StreakComputationInput,
+  type StreakSummary,
+} from './streak';

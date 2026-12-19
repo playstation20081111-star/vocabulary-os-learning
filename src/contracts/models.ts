@@ -250,13 +250,54 @@ export const DailyGoalSettingsSchema = z.object({
 });
 export type DailyGoalSettings = z.infer<typeof DailyGoalSettingsSchema>;
 
+export const NotificationEventTypeSchema = z.enum([
+  'daily',
+  'goalCompleted',
+  'streakRisk',
+  'streakRecord',
+]);
+export type NotificationEventType = z.infer<typeof NotificationEventTypeSchema>;
+
 export const ReminderSettingsSchema = z.object({
   enabled: z.boolean(),
   timeLocal: z.string().regex(/^\d{2}:\d{2}$/),
   daysOfWeek: z.array(z.number().int().min(0).max(6)),
   lastNotifiedDate: z.string().optional(),
+  goalCompletedEnabled: z.boolean().optional(),
+  streakRiskEnabled: z.boolean().optional(),
+  streakRiskTimeLocal: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+  streakRecordEnabled: z.boolean().optional(),
+  lastNotifiedByType: z
+    .object({
+      daily: z.string().optional(),
+      goalCompleted: z.string().optional(),
+      streakRisk: z.string().optional(),
+      streakRecord: z.string().optional(),
+    })
+    .optional(),
 });
 export type ReminderSettings = z.infer<typeof ReminderSettingsSchema>;
+
+export const StreakStateSchema = z.object({
+  currentStreak: z.number().int().min(0),
+  longestStreak: z.number().int().min(0),
+  lastActiveDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  updatedAtIso: z.string().min(1),
+});
+export type StreakState = z.infer<typeof StreakStateSchema>;
+
+export const SyncStateSchema = z.enum([
+  'local',
+  'offline',
+  'unverified',
+  'syncing',
+  'synced',
+  'error',
+]);
+export type SyncState = z.infer<typeof SyncStateSchema>;
+
+export const AuthProviderKindSchema = z.enum(['google', 'apple', 'password']);
+export type AuthProviderKind = z.infer<typeof AuthProviderKindSchema>;
 
 export const UserSettingsSchema = z.object({
   id: z.literal('default'),
