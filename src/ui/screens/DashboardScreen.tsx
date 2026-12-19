@@ -1,200 +1,140 @@
 import { useEffect, useState } from 'react';
-import {
-  BookOpen,
-  Clock,
-  Flame,
-  Target,
-} from 'lucide-react';
+import { ArrowRight, BookOpen, CircleHelp, Layers, Sparkles } from 'lucide-react';
 import type { StatsSummary } from '@contracts/core';
-import type { VocabEntry } from '@contracts/models';
-import { useApp } from '@app/ServicesContext';
+import { getCoursePath } from '@core/curriculum';
+import { getCoursePlan, listCompletedCourseUnits, type CoursePlan } from '@app/course-progress';
+import { useApp, type AppRoute } from '@app/ServicesContext';
 import { useI18n } from '@ui/i18n';
-import { StatTile } from '@ui/components/StatTile';
+
+const copy = {
+  en: {
+    eyebrow: 'YOUR LEARNING SPACE', title: 'English, one lesson at a time',
+    subtitle: 'Pick up your course or choose a way to practise.',
+    next: 'NEXT LESSON', start: 'Start lesson', resume: 'Continue lesson', completed: 'Lessons completed',
+    allDone: 'Course complete', review: 'Explore course', allDoneText: 'Revisit any lesson to keep practising.',
+    quick: 'Practice & resources', library: 'Vocabulary', libraryDesc: 'Your words and flashcards',
+    study: 'Practice', studyDesc: 'Review and test your knowledge',
+    exams: 'Exams', examsDesc: 'Official papers and timed practice',
+    today: 'Today', due: 'Words due', minutes: 'Minutes studied', accuracy: 'Answer accuracy',
+    error: 'Some progress could not be loaded. Please reopen the page to try again.',
+  },
+  ru: {
+    eyebrow: 'ПРОСТРАНСТВО ОБУЧЕНИЯ', title: 'Английский, урок за уроком',
+    subtitle: 'Продолжите курс или выберите способ практики.',
+    next: 'СЛЕДУЮЩИЙ УРОК', start: 'Начать урок', resume: 'Продолжить урок', completed: 'Уроков завершено',
+    allDone: 'Курс завершён', review: 'Открыть курс', allDoneText: 'Вернитесь к любому уроку для повторения.',
+    quick: 'Практика и материалы', library: 'Словарь', libraryDesc: 'Ваши слова и карточки',
+    study: 'Тренировки', studyDesc: 'Повторение и проверка знаний',
+    exams: 'Экзамены', examsDesc: 'Официальные варианты и таймер',
+    today: 'Сегодня', due: 'Слов к повторению', minutes: 'Минут занятий', accuracy: 'Точность ответов',
+    error: 'Не удалось загрузить часть прогресса. Откройте страницу заново.',
+  },
+  uk: {
+    eyebrow: 'ПРОСТІР НАВЧАННЯ', title: 'Англійська, урок за уроком',
+    subtitle: 'Продовжте курс або виберіть спосіб практики.',
+    next: 'НАСТУПНИЙ УРОК', start: 'Почати урок', resume: 'Продовжити урок', completed: 'Уроків завершено',
+    allDone: 'Курс завершено', review: 'Відкрити курс', allDoneText: 'Поверніться до будь-якого уроку для повторення.',
+    quick: 'Практика й матеріали', library: 'Словник', libraryDesc: 'Ваші слова й картки',
+    study: 'Тренування', studyDesc: 'Повторення й перевірка знань',
+    exams: 'Іспити', examsDesc: 'Офіційні варіанти й таймер',
+    today: 'Сьогодні', due: 'Слів до повторення', minutes: 'Хвилин занять', accuracy: 'Точність відповідей',
+    error: 'Не вдалося завантажити частину прогресу. Відкрийте сторінку знову.',
+  },
+} as const;
 
 export function DashboardScreen() {
-  const {
-    setRoute,
-    setRequestedStudyMode,
-    services,
-    storageReady,
-    dataVersion,
-    settings,
-  } = useApp();
-  const { dict } = useI18n();
+  const { setRoute, setSelectedCourseUnitId, selectedCourseUnitId, services, storageReady, dataVersion, settings } = useApp();
+  const { language } = useI18n();
+  const t = copy[language];
   const [stats, setStats] = useState<StatsSummary | null>(null);
-  const [featuredEntry, setFeaturedEntry] = useState<VocabEntry | null>(null);
+  const [completed, setCompleted] = useState<string[] | null>(null);
+  const [plan, setPlan] = useState<CoursePlan | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    if (!storageReady || !services.storage || !services.core) return;
+    const storage = services.storage;
+    const core = services.core;
     let active = true;
     async function load() {
-      if (!storageReady || !services.storage || !services.core) {
-        return;
-      }
-      const nowIso = new Date().toISOString();
-      const [entries, dailyProgress, studySessions, mistakeRecords] =
-        await Promise.all([
-          services.storage.listEntries(),
-          services.storage.listDailyProgress(),
-          services.storage.listStudySessions(),
-          services.storage.listMistakes(false),
+      try {
+        const [rows, savedPlan, entries, dailyProgress, studySessions, mistakeRecords] = await Promise.all([
+          listCompletedCourseUnits(), getCoursePlan(), storage.listEntries(), storage.listDailyProgress(),
+          storage.listStudySessions(), storage.listMistakes(false),
         ]);
-      if (!active) return;
-      const featured = [...entries].sort(
-        (a, b) => a.srs.dueAt.localeCompare(b.srs.dueAt) || a.english.localeCompare(b.english)
-      )[0] ?? null;
-      setFeaturedEntry(featured);
-      const computed = services.core.stats.computeStatsSummary({
-        entries,
-        dailyProgress,
-        studySessions,
-        mistakeRecords,
-        settings,
-        nowIso,
-      });
-      setStats(computed);
+        if (!active) return;
+        setCompleted(rows.map(row => row.unitId));
+        setPlan(savedPlan);
+        setStats(core.stats.computeStatsSummary({ entries, dailyProgress, studySessions, mistakeRecords, settings, nowIso: new Date().toISOString() }));
+        setFailed(false);
+      } catch {
+        if (active) setFailed(true);
+      }
     }
     void load();
-    return () => {
-      active = false;
-    };
-  }, [services.storage, services.core, storageReady, dataVersion, settings]);
+    return () => { active = false; };
+  }, [storageReady, services.storage, services.core, dataVersion, settings]);
 
-  const dueNow = stats?.dueNowCount ?? 0;
-  const streak = stats?.streakDays ?? 0;
-  const totalEntries = stats?.totalEntries ?? 0;
-  const accuracy =
-    stats?.accuracyPercent !== null && stats?.accuracyPercent !== undefined
-      ? `${stats.accuracyPercent}%`
-      : dict.common.noDataDash;
-
-  const todayReviews = stats?.todayProgress.reviewedCount ?? 0;
-  const todayNew = stats?.todayProgress.newLearnedCount ?? 0;
-  const todayMinutes = Math.floor((stats?.todayProgress.studySeconds ?? 0) / 60);
-
-  const reviewPct = Math.min(
-    100,
-    Math.round((todayReviews / Math.max(1, settings.dailyGoals.dailyReviewTarget)) * 100)
-  );
-  const newPct = Math.min(
-    100,
-    Math.round((todayNew / Math.max(1, settings.dailyGoals.dailyNewWordsTarget)) * 100)
-  );
-  const minPct = Math.min(
-    100,
-    Math.round((todayMinutes / Math.max(1, settings.dailyGoals.dailyMinutesTarget)) * 100)
-  );
-
-  const launchStudyMode = (mode: 'flashcards' | 'error_review') => {
-    setRequestedStudyMode(mode);
-    setRoute('study');
-  };
-
-  const featuredTranslations =
-    settings.translationLanguage === 'ru'
-      ? featuredEntry?.translations.ru
-      : settings.translationLanguage === 'uk'
-        ? featuredEntry?.translations.uk
-        : [...(featuredEntry?.translations.ru ?? []), ...(featuredEntry?.translations.uk ?? [])];
-  const featuredTranslation = featuredTranslations?.slice(0, 2).join(' · ');
-  const featuredIpa = settings.accent === 'uk'
-    ? featuredEntry?.ipa.uk || featuredEntry?.ipa.general
-    : featuredEntry?.ipa.us || featuredEntry?.ipa.general;
+  const course = plan ? getCoursePath(plan.startLevel, plan.targetLevel, plan.goal) : [];
+  const next = completed === null ? undefined : course.find(unit => !completed.includes(unit.id));
+  const count = completed === null ? 0 : course.filter(unit => completed.includes(unit.id)).length;
+  const shortcuts: Array<{ route: AppRoute; title: string; description: string; icon: typeof BookOpen }> = [
+    { route: 'library', title: t.library, description: t.libraryDesc, icon: BookOpen },
+    { route: 'study', title: t.study, description: t.studyDesc, icon: Layers },
+    { route: 'nmt', title: t.exams, description: t.examsDesc, icon: CircleHelp },
+  ];
+  function openLesson() {
+    setSelectedCourseUnitId(next?.id ?? null);
+    setRoute('course');
+  }
 
   return (
-    <div className="stack" style={{ gap: '20px' }}>
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">{dict.dashboard.title}</h1>
-          <p className="page-subtitle">{dict.dashboard.subtitle}</p>
-        </div>
-      </div>
-
-      <section className="aura-word-card" aria-label={dict.dashboard.dailyVocabulary}>
-        <div className="aura-word-content">
-          <div className="aura-word-kicker">{dict.dashboard.dailyVocabulary}</div>
-          {featuredEntry ? (
-            <>
-              <h2 className="aura-word-title">{featuredEntry.english}</h2>
-              {featuredTranslation ? (
-                <p className="aura-word-translation">{featuredTranslation}</p>
-              ) : null}
-              {featuredIpa ? <span className="aura-word-ipa">/{featuredIpa}/</span> : null}
-            </>
-          ) : (
-            <>
-              <h2 className="aura-word-title">{dict.dashboard.auraEmptyTitle}</h2>
-              <p className="aura-word-translation">{dict.dashboard.auraEmptyDescription}</p>
-            </>
-          )}
-        </div>
-        <div className="aura-word-footer">
-          <span className="aura-word-hint">
-            {featuredEntry ? dict.dashboard.auraWordHint : ''}
-          </span>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => {
-              if (featuredEntry) launchStudyMode('flashcards');
-              else setRoute('import-export');
-            }}
-          >
-            {featuredEntry ? dict.dashboard.auraStudyAction : dict.dashboard.auraImportAction}
-          </button>
-        </div>
-      </section>
-
-      <section className="grid-stats">
-        <StatTile label={dict.dashboard.dueNow} value={dueNow} icon={<Clock size={16} />} />
-        <StatTile label={dict.dashboard.streakDays} value={streak} icon={<Flame size={16} />} />
-        <StatTile
-          label={dict.dashboard.totalEntries}
-          value={totalEntries}
-          icon={<BookOpen size={16} />}
-        />
-        <StatTile label={dict.dashboard.accuracy} value={accuracy} icon={<Target size={16} />} />
-      </section>
-
-      <section className="card stack">
-          <h2 className="card-title">{dict.dashboard.todayGoalsTitle}</h2>
-
-          <div className="field-group">
-            <div className="row-between">
-              <span className="field-label">{dict.dashboard.reviewsGoal}</span>
-              <span className="muted">
-                {todayReviews} / {settings.dailyGoals.dailyReviewTarget}
-              </span>
-            </div>
-            <div className="progress-track">
-              <div className="progress-fill" style={{ width: `${reviewPct}%` }} />
+    <div className="learning-home">
+      <header className="home-heading">
+        <span className="home-eyebrow">{t.eyebrow}</span>
+        <h1>{t.title}</h1>
+        <p>{t.subtitle}</p>
+      </header>
+      {failed && <p className="notice-banner warning" role="alert">{t.error}</p>}
+      {completed !== null && (
+        <section className="learning-hero">
+          <div className="learning-hero-content">
+            <span className="hero-kicker"><Sparkles size={15} /> {next ? t.next : t.allDone}</span>
+            <h2>{next?.title ?? t.allDone}</h2>
+            <p>{next?.outcome ?? t.allDoneText}</p>
+            <button type="button" className="hero-action" onClick={openLesson}>
+              {next ? selectedCourseUnitId === next.id ? t.resume : count ? t.resume : t.start : t.review}
+              <ArrowRight size={18} />
+            </button>
+          </div>
+          <div className="hero-progress">
+            <span>{t.completed}</span><strong>{count} <small>/ {course.length}</small></strong>
+            <div className="lesson-progress" role="progressbar" aria-label={t.completed} aria-valuenow={count} aria-valuemin={0} aria-valuemax={course.length}>
+              <span style={{ width: (count / course.length * 100) + '%' }} />
             </div>
           </div>
-
-          <div className="field-group">
-            <div className="row-between">
-              <span className="field-label">{dict.dashboard.newWordsGoal}</span>
-              <span className="muted">
-                {todayNew} / {settings.dailyGoals.dailyNewWordsTarget}
-              </span>
-            </div>
-            <div className="progress-track">
-              <div className="progress-fill" style={{ width: `${newPct}%` }} />
-            </div>
-          </div>
-
-          <div className="field-group">
-            <div className="row-between">
-              <span className="field-label">{dict.dashboard.minutesGoal}</span>
-              <span className="muted">
-                {todayMinutes} / {settings.dailyGoals.dailyMinutesTarget}
-              </span>
-            </div>
-            <div className="progress-track">
-              <div className="progress-fill" style={{ width: `${minPct}%` }} />
-            </div>
-          </div>
+        </section>
+      )}
+      <section className="home-section">
+        <h2>{t.quick}</h2>
+        <div className="home-shortcuts">
+          {shortcuts.map(({ route, title, description, icon: Icon }) => (
+            <button type="button" className="home-shortcut" key={route} onClick={() => setRoute(route)}>
+              <span className="shortcut-icon"><Icon size={21} /></span>
+              <span><strong>{title}</strong><small>{description}</small></span>
+              <ArrowRight className="shortcut-arrow" size={17} />
+            </button>
+          ))}
+        </div>
       </section>
-
+      {stats && <section className="home-section">
+        <h2>{t.today}</h2>
+        <div className="home-metrics">
+          <div><span>{t.due}</span><strong>{stats.dueNowCount}</strong></div>
+          <div><span>{t.minutes}</span><strong>{Math.floor(stats.todayProgress.studySeconds / 60)}</strong></div>
+          <div><span>{t.accuracy}</span><strong>{stats.accuracyPercent === null ? '—' : stats.accuracyPercent + '%'}</strong></div>
+        </div>
+      </section>}
     </div>
   );
 }

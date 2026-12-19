@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, Check } from 'lucide-react';
 import type { CefrLevel } from '@contracts/models';
 import {
   CEFR_LEVELS,
+  COURSE_UNITS,
   GRAMMAR_LESSONS,
   PLACEMENT_QUESTIONS,
   getCoursePath,
@@ -14,14 +15,14 @@ import { useApp } from '@app/ServicesContext';
 import { useI18n } from '@ui/i18n';
 import { getCourseCopy } from '@ui/i18n/course-copy';
 import { CourseLessonRunner } from '@ui/components/CourseLessonRunner';
-import { listCompletedCourseUnits } from '@app/course-progress';
+import { getCoursePlan, listCompletedCourseUnits, saveCoursePlan } from '@app/course-progress';
 import { CourseProgressTransfer } from '@ui/components/CourseProgressTransfer';
 import { useEffect } from 'react';
 
 const GOALS: readonly CourseGoal[] = ['balanced', 'conversation', 'nmt', 'work'];
 
 export function CourseScreen() {
-  const { setRoute, setSelectedGrammarLessonId } = useApp();
+  const { setRoute, setSelectedGrammarLessonId, selectedCourseUnitId, setSelectedCourseUnitId } = useApp();
   const { language } = useI18n();
   const copy = getCourseCopy(language);
   const [startLevel, setStartLevel] = useState<CefrLevel>('A1');
@@ -30,9 +31,32 @@ export function CourseScreen() {
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [questionIndex, setQuestionIndex] = useState(0);
   const [placementLevel, setPlacementLevel] = useState<CefrLevel | null>(null);
-  const [activeUnit, setActiveUnit] = useState<CourseUnit | null>(null);
+  const [activeUnit, setActiveUnit] = useState<CourseUnit | null>(
+    () => COURSE_UNITS.find(unit => unit.id === selectedCourseUnitId) ?? null
+  );
   const [completed, setCompleted] = useState<string[]>([]);
   const [progressError, setProgressError] = useState(false);
+  const [planReady, setPlanReady] = useState(false);
+  const [planError, setPlanError] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void getCoursePlan().then(plan => {
+      if (!active) return;
+      setStartLevel(plan.startLevel);
+      setTargetLevel(plan.targetLevel);
+      setGoal(plan.goal);
+      setPlanReady(true);
+    }).catch(() => { if (active) setPlanError(true); });
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    if (!planReady) return;
+    let active = true;
+    void saveCoursePlan({ id: 'current', startLevel, targetLevel, goal })
+      .then(() => { if (active) setPlanError(false); })
+      .catch(() => { if (active) setPlanError(true); });
+    return () => { active = false; };
+  }, [planReady, startLevel, targetLevel, goal]);
   const reloadProgress = () => {
     void listCompletedCourseUnits()
       .then(rows => { setCompleted(rows.map(row => row.unitId)); setProgressError(false); })
@@ -44,6 +68,7 @@ export function CourseScreen() {
     () => getCoursePath(startLevel, targetLevel, goal),
     [startLevel, targetLevel, goal]
   );
+  const nextUnit = path.find(unit => !completed.includes(unit.id));
   const goalLabels: Record<CourseGoal, string> = {
     balanced: copy.goalBalanced,
     conversation: copy.goalConversation,
@@ -68,7 +93,14 @@ export function CourseScreen() {
     }
   };
 
-  if (activeUnit) return <CourseLessonRunner unit={activeUnit} onBack={() => setActiveUnit(null)} onComplete={reloadProgress} />;
+  const openUnit = (unit: CourseUnit) => {
+    setSelectedCourseUnitId(unit.id);
+    setActiveUnit(unit);
+  };
+  if (activeUnit) return <CourseLessonRunner unit={activeUnit} onBack={() => {
+    setActiveUnit(null);
+    setSelectedCourseUnitId(null);
+  }} onComplete={() => { setSelectedCourseUnitId(null); reloadProgress(); }} />;
 
   return (
     <div className="stack course-screen">
@@ -82,6 +114,17 @@ export function CourseScreen() {
           <span>{copy.openTextbook}</span>
         </button>
       </header>
+
+      {nextUnit && !progressError && <section className="course-next-panel">
+        <div>
+          <span className="home-eyebrow">{language === 'ru' ? 'СЛЕДУЮЩИЙ УРОК' : language === 'uk' ? 'НАСТУПНИЙ УРОК' : 'NEXT LESSON'}</span>
+          <h2>{nextUnit.title}</h2>
+          <p>{nextUnit.outcome}</p>
+        </div>
+        <button type="button" className="btn btn-primary" onClick={() => openUnit(nextUnit)}>
+          {language === 'ru' ? 'Начать урок' : language === 'uk' ? 'Почати урок' : 'Start lesson'} <ArrowRight size={16} />
+        </button>
+      </section>}
 
       <details className="card course-placement">
         <summary className="course-level-summary">{copy.placementTitle}</summary>
@@ -201,6 +244,10 @@ export function CourseScreen() {
       <CourseProgressTransfer onImported={reloadProgress} />
       </details>
 
+      {planError && <p className="notice-banner warning" role="alert">
+        {language === 'ru' ? 'Не удалось загрузить или сохранить настройки курса.' : language === 'uk' ? 'Не вдалося завантажити або зберегти налаштування курсу.' : 'Could not load or save course settings.'}
+      </p>}
+
       <section className="stack course-path">
         <div className="row-between">
           <h2 className="section-title">{copy.pathTitle}</h2>
@@ -224,7 +271,7 @@ export function CourseScreen() {
                   <button
                     type="button"
                     className="btn btn-primary btn-sm"
-                    onClick={() => setActiveUnit(unit)}
+                    onClick={() => openUnit(unit)}
                   >
                     {completed.includes(unit.id) ? copy.startPractice : language === 'ru' ? 'Начать урок' : language === 'uk' ? 'Почати урок' : 'Start lesson'}<ArrowRight size={15} />
                   </button>

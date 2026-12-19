@@ -1,8 +1,15 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { completeCourseUnit, exportCourseProgress, listCompletedCourseUnits, mergeCourseProgress } from '../../src/storage/course-progress';
+import { completeCourseUnit, exportCourseProgress, getCoursePlan, listCompletedCourseUnits, mergeCourseProgress, saveCoursePlan } from '../../src/storage/course-progress';
 
 describe('course progress storage', () => {
+  it('persists the selected course plan and rejects reversed levels', async () => {
+    const plan = { id: 'current', startLevel: 'B1', targetLevel: 'C1', goal: 'work' } as const;
+    await saveCoursePlan(plan);
+    expect(await getCoursePlan()).toEqual(plan);
+    await expect(saveCoursePlan({ ...plan, targetLevel: 'A1' })).rejects.toThrow();
+    expect(await getCoursePlan()).toEqual(plan);
+  });
   it('persists and merges progress without removing existing units', async () => {
     await completeCourseUnit('a1-starting-from-zero');
     await mergeCourseProgress(JSON.stringify({

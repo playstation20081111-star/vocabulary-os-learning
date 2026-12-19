@@ -44,6 +44,8 @@ interface AppContextValue {
   setRequestedStudyMode: (mode: StudyMode | null) => void;
   selectedGrammarLessonId: string | null;
   setSelectedGrammarLessonId: (id: string | null) => void;
+  selectedCourseUnitId: string | null;
+  setSelectedCourseUnitId: (id: string | null) => void;
   reminderBannerActive: boolean;
   reminderMessage: string | null;
   dismissReminderBanner: () => void;
@@ -75,6 +77,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [reminderBannerActive, setReminderBannerActive] = useState(false);
   const [reminderMessage, setReminderMessage] = useState<string | null>(null);
   const [selectedGrammarLessonId, setSelectedGrammarLessonId] = useState<string | null>(null);
+  const [selectedCourseUnitId, setSelectedCourseUnitId] = useState<string | null>(null);
 
   const services = useMemo(() => createAppServices(), []);
   const pwa = usePwaStatus();
@@ -218,6 +221,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setRequestedStudyMode,
       selectedGrammarLessonId,
       setSelectedGrammarLessonId,
+      selectedCourseUnitId,
+      setSelectedCourseUnitId,
       reminderBannerActive,
       reminderMessage,
       dismissReminderBanner,
@@ -235,6 +240,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       pwa,
       requestedStudyMode,
       selectedGrammarLessonId,
+      selectedCourseUnitId,
       reminderBannerActive,
       reminderMessage,
       dismissReminderBanner,
