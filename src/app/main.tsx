@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '@ui/styles/tokens.css';
 import '@ui/styles/global.css';
 import '@ui/styles/base.css';
+import '@ui/styles/cinematic-learning.css';
 import { App } from './App';
 
 const rootElement = document.getElementById('root');

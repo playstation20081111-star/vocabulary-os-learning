@@ -275,12 +275,15 @@ export function DashboardScreen() {
       )}
 
       {completed !== null && (
-        <section className="card lesson-summary">
+        <section className="card lesson-summary cinematic-learning-hero">
           <span className="muted">{next ? t.next : t.allDone}</span>
           <h2>{next?.title ?? t.allDone}</h2>
           <p>{next?.outcome ?? t.allDoneText}</p>
           <button type="button" className="btn btn-primary" onClick={openLesson}>
             {next ? (hasCheckpoint ? t.resume : t.start) : t.review}<ArrowRight size={18} />
+          </button>
+          <button type="button" className="btn cinematic-demo" onClick={() => openShortcut('study')}>
+            <span aria-hidden="true">▷</span>{t.quick}
           </button>
           {course.length > 0 && (
             <div className="stack">
