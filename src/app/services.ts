@@ -9,6 +9,11 @@ import { createImportExportService } from '@import-export/index';
 import { createVocabularyStorage } from '@storage/index';
 
 const SETTINGS_CACHE_KEY = 'vocabulary_os_settings_v1';
+const INITIAL_USER_SETTINGS: UserSettings = {
+  ...DEFAULT_USER_SETTINGS,
+  uiLanguage: 'en',
+  theme: 'dark',
+};
 
 /**
  * Composition root for Vocabulary OS.
@@ -33,15 +38,15 @@ export function createAppServices(): AppServices {
 
 export function loadCachedSettings(): UserSettings {
   if (typeof window === 'undefined') {
-    return DEFAULT_USER_SETTINGS;
+    return INITIAL_USER_SETTINGS;
   }
   try {
     const raw = window.localStorage.getItem(SETTINGS_CACHE_KEY);
-    if (!raw) return DEFAULT_USER_SETTINGS;
+    if (!raw) return INITIAL_USER_SETTINGS;
     const parsed = UserSettingsSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : DEFAULT_USER_SETTINGS;
+    return parsed.success ? parsed.data : INITIAL_USER_SETTINGS;
   } catch {
-    return DEFAULT_USER_SETTINGS;
+    return INITIAL_USER_SETTINGS;
   }
 }
 

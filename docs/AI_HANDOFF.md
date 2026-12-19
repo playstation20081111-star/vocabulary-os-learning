@@ -14,7 +14,7 @@ The repository is the product. Do not create a second app, replace the architect
 - Prior milestones: `fc5e44b` Stage A baseline; `51bf51e` domain engine; `76b5ab4` domain handoff; `6a81e53` Stage B merge; `7895849` app integration and UI; `1dba2d8` handoff and release checklist.
 - App source, tests, transfer docs, and deployment notes are committed. The only remaining untracked directory is `gemini-cli/`, an unrelated source checkout that was already present in the workspace. Preserve it, do not stage it, and do not send it wholesale to another AI.
 - No package manifests, lockfiles, toolchain configs, or `src/contracts/**` files were changed. No new runtime dependency was added.
-- Four temporary vocabulary records were used only in the isolated local browser preview to exercise study/statistics flows. They are not in repository seed data. The preview tab was closed; do not treat those records as the user's vocabulary.
+- The current browser preview is a fresh, empty `localhost:4173` origin and is left open for the user to review. Earlier QA-only records from another local origin are not repository seed data and are not the user's vocabulary.
 - Inspect `git status --short --branch` and focused diffs before making further changes. Avoid `git reset --hard`, `git clean`, or broad staging.
 
 ## 3. Architecture and entry points
@@ -41,6 +41,10 @@ Stack: React 19, strict TypeScript, Vite, `vite-plugin-pwa`, Dexie, Zod, PapaPar
 - NMT set generation/grading and statistics use persisted data. Some NMT format semantics remain limited (see below).
 - Import/export handles TXT, CSV/TSV, JSON, XLSX, full JSON backups, large batches, duplicate strategies, validation issues, and dictionary exports.
 - Stage C app wiring and screens are committed for library/decks, import/export, study sessions, NMT, stats, settings, reminders, and PWA information.
+- Current visual direction follows the user's AURA ENGLISH reference: Midnight Obsidian base, amethyst/cyan/violet accents, an aurora empty-state card (real entries are shown when available), revised wordmark, SVG favicon, and PNG PWA/Apple touch icons. Fresh settings default to English and dark theme. The desktop dashboard and a 393×852 mobile viewport were viewed in the browser.
+- App name, home-screen title, PWA manifest colors, and browser title were updated. Authentication/account and AI features are deliberately not implemented yet; do not add cosmetic sign-in buttons without a working identity provider.
+- The previous iPhone URL error is explained by opening the PC's `127.0.0.1` address on the phone; loopback on iPhone refers to the iPhone itself. A same-Wi-Fi preview can bind to `0.0.0.0`, but it is only for visual review; PWA service workers require a secure context.
+- The latest `npm run build` passed `tsc -b`, Vite, and Service Worker generation. Main JavaScript chunk is 520.50 kB and XLSX chunk is 429.52 kB; Vite warns because the main chunk exceeds 500 kB. `npm test` previously passed 19/19 tests but was not rerun after the current UI/branding edits.
 
 ## 5. Recent integration fixes in this handoff turn
 
@@ -60,8 +64,8 @@ After the integration and design pass:
 - `npm run typecheck` — passed.
 - `npm test` — passed: 4 files, 19 tests (including the 5,000-row import case).
 - `npm run build` — passed and generated `dist/sw.js`.
-- The main JS chunk is about 519 KB; XLSX is loaded as a separate chunk about 430 KB. Vite still prints its advisory for the main chunk exceeding 500 KB.
-- Browser preview loaded the dashboard, library, study, NMT, statistics, and import routes. At 390 px viewport width, document width matched the viewport; no horizontal overflow was observed. Browser console returned no warnings or errors.
+- The current main JS chunk is about 521 KB; XLSX is loaded as a separate chunk about 430 KB. Vite still prints its advisory for the main chunk exceeding 500 KB.
+- Earlier browser preview loaded the dashboard, library, study, NMT, statistics, and import routes. At 390 px viewport width, document width matched the viewport; no horizontal overflow was observed. The new AURA dashboard pass must also be visually checked after its latest build.
 - Study flow and answer checking were exercised in the local preview during the preceding QA pass. These checks do not substitute for real-device or offline PWA testing.
 - Physical iPhone Safari installation, service-worker offline behavior, and deployment were **not completed**. The repository contains deployment instructions only; no site or data was uploaded.
 

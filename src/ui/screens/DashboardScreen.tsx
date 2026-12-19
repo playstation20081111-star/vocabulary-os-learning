@@ -2,18 +2,16 @@ import { useEffect, useState } from 'react';
 import {
   AlertCircle,
   BookOpen,
-  CheckCircle2,
   Clock,
   FileUp,
   Flame,
   GraduationCap,
-  Layers,
   Target,
 } from 'lucide-react';
 import type { StatsSummary } from '@contracts/core';
+import type { VocabEntry } from '@contracts/models';
 import { useApp } from '@app/ServicesContext';
 import { useI18n } from '@ui/i18n';
-import { EmptyState } from '@ui/components/EmptyState';
 import { StatTile } from '@ui/components/StatTile';
 
 export function DashboardScreen() {
@@ -27,6 +25,7 @@ export function DashboardScreen() {
   } = useApp();
   const { dict } = useI18n();
   const [stats, setStats] = useState<StatsSummary | null>(null);
+  const [featuredEntry, setFeaturedEntry] = useState<VocabEntry | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -43,6 +42,10 @@ export function DashboardScreen() {
           services.storage.listMistakes(false),
         ]);
       if (!active) return;
+      const featured = [...entries].sort(
+        (a, b) => a.srs.dueAt.localeCompare(b.srs.dueAt) || a.english.localeCompare(b.english)
+      )[0] ?? null;
+      setFeaturedEntry(featured);
       const computed = services.core.stats.computeStatsSummary({
         entries,
         dailyProgress,
@@ -84,33 +87,21 @@ export function DashboardScreen() {
     Math.round((todayMinutes / Math.max(1, settings.dailyGoals.dailyMinutesTarget)) * 100)
   );
 
-  const readinessRows = [
-    {
-      label: dict.dashboard.moduleUiPwa,
-      ready: true,
-      activeText: dict.dashboard.statusActive,
-    },
-    {
-      label: dict.dashboard.moduleStorage,
-      ready: services.availability.storage && storageReady,
-      activeText: dict.dashboard.statusConnected,
-    },
-    {
-      label: dict.dashboard.moduleCore,
-      ready: services.availability.core,
-      activeText: dict.dashboard.statusConnected,
-    },
-    {
-      label: dict.dashboard.moduleImportExport,
-      ready: services.availability.importExport,
-      activeText: dict.dashboard.statusConnected,
-    },
-  ];
-
   const launchStudyMode = (mode: 'flashcards' | 'error_review') => {
     setRequestedStudyMode(mode);
     setRoute('study');
   };
+
+  const featuredTranslations =
+    settings.translationLanguage === 'ru'
+      ? featuredEntry?.translations.ru
+      : settings.translationLanguage === 'uk'
+        ? featuredEntry?.translations.uk
+        : [...(featuredEntry?.translations.ru ?? []), ...(featuredEntry?.translations.uk ?? [])];
+  const featuredTranslation = featuredTranslations?.slice(0, 2).join(' · ');
+  const featuredIpa = settings.accent === 'uk'
+    ? featuredEntry?.ipa.uk || featuredEntry?.ipa.general
+    : featuredEntry?.ipa.us || featuredEntry?.ipa.general;
 
   return (
     <div className="stack" style={{ gap: '20px' }}>
@@ -120,6 +111,41 @@ export function DashboardScreen() {
           <p className="page-subtitle">{dict.dashboard.subtitle}</p>
         </div>
       </div>
+
+      <section className="aura-word-card" aria-label={dict.dashboard.dailyVocabulary}>
+        <div className="aura-word-content">
+          <div className="aura-word-kicker">{dict.dashboard.dailyVocabulary}</div>
+          {featuredEntry ? (
+            <>
+              <h2 className="aura-word-title">{featuredEntry.english}</h2>
+              {featuredTranslation ? (
+                <p className="aura-word-translation">{featuredTranslation}</p>
+              ) : null}
+              {featuredIpa ? <span className="aura-word-ipa">/{featuredIpa}/</span> : null}
+            </>
+          ) : (
+            <>
+              <h2 className="aura-word-title">{dict.dashboard.auraEmptyTitle}</h2>
+              <p className="aura-word-translation">{dict.dashboard.auraEmptyDescription}</p>
+            </>
+          )}
+        </div>
+        <div className="aura-word-footer">
+          <span className="aura-word-hint">
+            {featuredEntry ? dict.dashboard.auraWordHint : ''}
+          </span>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              if (featuredEntry) launchStudyMode('flashcards');
+              else setRoute('import-export');
+            }}
+          >
+            {featuredEntry ? dict.dashboard.auraStudyAction : dict.dashboard.auraImportAction}
+          </button>
+        </div>
+      </section>
 
       <section className="grid-stats">
         <StatTile label={dict.dashboard.dueNow} value={dueNow} icon={<Clock size={16} />} />
@@ -208,60 +234,6 @@ export function DashboardScreen() {
         </section>
       </div>
 
-      {totalEntries === 0 ? (
-        <EmptyState
-          icon={<BookOpen size={24} />}
-          title={dict.dashboard.emptyTitle}
-          description={dict.dashboard.emptyDescription}
-          actions={
-            <>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => setRoute('import-export')}
-              >
-                {dict.common.goToImport}
-              </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => setRoute('library')}
-              >
-                {dict.common.goToLibrary}
-              </button>
-            </>
-          }
-        />
-      ) : null}
-
-      <section className="card stack">
-        <div className="row">
-          <Layers size={18} />
-          <h2 className="card-title" style={{ margin: 0 }}>
-            {dict.dashboard.systemReadinessTitle}
-          </h2>
-        </div>
-        <div className="grid-2">
-          {readinessRows.map((row) => (
-            <div
-              key={row.label}
-              className="row-between"
-              style={{
-                padding: '10px 12px',
-                borderRadius: '10px',
-                background: 'var(--bg-surface-alt)',
-                border: '1px solid var(--border-subtle)',
-              }}
-            >
-              <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>{row.label}</span>
-              <span className={`status-pill ${row.ready ? 'success' : 'warning'}`}>
-                {row.ready ? <CheckCircle2 size={13} /> : <Clock size={13} />}
-                <span>{row.ready ? row.activeText : dict.dashboard.statusAwaitingCodex}</span>
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

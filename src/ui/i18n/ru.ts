@@ -2,8 +2,8 @@ import type { TranslationDictionary } from './types';
 
 export const ru: TranslationDictionary = {
   app: {
-    name: 'Vocabulary OS',
-    subtitle: 'Английская лексика и подготовка к НМТ',
+    name: 'AURA ENGLISH',
+    subtitle: 'Английская лексика · подготовка к НМТ',
     offlineBadge: 'Офлайн',
     onlineBadge: 'В сети',
     stageBadgePending: 'Инициализация...',
@@ -70,8 +70,14 @@ export const ru: TranslationDictionary = {
     dark: 'Тёмная',
   },
   dashboard: {
-    title: 'Сегодня в Vocabulary OS',
-    subtitle: 'Честный прогресс, цели дня и быстрый переход к практике',
+    title: 'Добро пожаловать в AURA ENGLISH',
+    subtitle: 'Английская лексика — слово за словом.',
+    dailyVocabulary: 'ЛЕКСИКА НА СЕГОДНЯ',
+    auraEmptyTitle: 'Твоё первое слово уже ждёт',
+    auraEmptyDescription: 'Импортируй список или добавь запись, чтобы создать первую колоду.',
+    auraWordHint: 'Короткое повторение поможет запомнить слово.',
+    auraStudyAction: 'Изучить слово',
+    auraImportAction: 'Добавить первые слова',
     dueNow: 'К повторению сейчас',
     streakDays: 'Серия дней',
     totalEntries: 'Единиц в базе',

@@ -2,8 +2,8 @@ import type { TranslationDictionary } from './types';
 
 export const en: TranslationDictionary = {
   app: {
-    name: 'Vocabulary OS',
-    subtitle: 'English Vocabulary & NMT Preparation',
+    name: 'AURA ENGLISH',
+    subtitle: 'English Vocabulary · NMT Preparation',
     offlineBadge: 'Offline',
     onlineBadge: 'Online',
     stageBadgePending: 'Initializing...',
@@ -70,8 +70,14 @@ export const en: TranslationDictionary = {
     dark: 'Dark',
   },
   dashboard: {
-    title: 'Today in Vocabulary OS',
-    subtitle: 'Honest progress, daily goals, and fast launch into practice',
+    title: 'Welcome to AURA ENGLISH',
+    subtitle: 'English vocabulary, built one word at a time.',
+    dailyVocabulary: 'DAILY VOCABULARY',
+    auraEmptyTitle: 'Your first word is waiting',
+    auraEmptyDescription: 'Import a list or add an entry to start your first deck.',
+    auraWordHint: 'A quick review keeps this word fresh.',
+    auraStudyAction: 'Study this word',
+    auraImportAction: 'Add your first words',
     dueNow: 'Due now',
     streakDays: 'Day streak',
     totalEntries: 'Entries stored',

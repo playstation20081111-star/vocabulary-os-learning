@@ -66,7 +66,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="sidebar" aria-label="Main navigation">
         <div>
           <div className="sidebar-brand">
-            <span className="brand-mark">V</span>
+            <img className="brand-mark" src="/favicon.svg" alt="" />
             <div>
               <div className="sidebar-brand-title">{dict.app.name}</div>
               <div className="sidebar-brand-sub">{dict.app.subtitle}</div>
@@ -104,7 +104,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="main-column">
         <header className="topbar">
           <div className="topbar-brand-mobile">
-            <span className="brand-mark">V</span>
+            <img className="brand-mark" src="/favicon.svg" alt="" />
             <span className="topbar-brand-label">{dict.app.name}</span>
           </div>
 

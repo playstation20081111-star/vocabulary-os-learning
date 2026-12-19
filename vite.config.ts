@@ -28,12 +28,12 @@ export default defineConfig({
       ],
       manifest: {
         id: '/',
-        name: 'Vocabulary OS — English & NMT',
-        short_name: 'Vocabulary OS',
+        name: 'AURA ENGLISH — Vocabulary & NMT',
+        short_name: 'AURA',
         description:
-          'Local-first trilingual English vocabulary builder, spaced repetition trainer, and NMT exam preparation PWA.',
-        theme_color: '#0f172a',
-        background_color: '#0b1120',
+          'A local-first English vocabulary studio with spaced repetition and NMT practice.',
+        theme_color: '#05070b',
+        background_color: '#05070b',
         display: 'standalone',
         orientation: 'portrait-primary',
         scope: '/',

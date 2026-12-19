@@ -94,7 +94,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (!active) return;
         const cached = loadCachedSettings();
         const chosen =
-          Date.parse(storedSettings.updatedAt) >= Date.parse(cached.updatedAt)
+          Date.parse(storedSettings.updatedAt) > Date.parse(cached.updatedAt)
             ? storedSettings
             : cached;
         if (chosen !== storedSettings) {

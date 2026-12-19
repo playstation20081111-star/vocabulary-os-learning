@@ -1,17 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0f172a" />
-      <stop offset="55%" stop-color="#1e293b" />
-      <stop offset="100%" stop-color="#1d4ed8" />
+    <radialGradient id="amethyst" cx="28%" cy="20%" r="72%">
+      <stop offset="0" stop-color="#48206f" stop-opacity=".7" />
+      <stop offset="1" stop-color="#05070b" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="cyan" cx="84%" cy="72%" r="66%">
+      <stop offset="0" stop-color="#00586a" stop-opacity=".64" />
+      <stop offset="1" stop-color="#05070b" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="mark" x1="188" y1="130" x2="328" y2="386" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8cecf0" />
+      <stop offset=".5" stop-color="#bd83ff" />
+      <stop offset="1" stop-color="#a64dff" />
     </linearGradient>
-    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38bdf8" />
-      <stop offset="100%" stop-color="#818cf8" />
-    </linearGradient>
+    <filter id="glow" x="70" y="72" width="372" height="372" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="18" />
+    </filter>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)" />
-  <rect x="44" y="44" width="424" height="424" rx="88" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="4" />
-  <path d="M138 148 L228 364 L284 364 L374 148 L314 148 L256 298 L198 148 Z" fill="url(#accent)" />
-  <circle cx="368" cy="346" r="24" fill="#34d399" />
+  <rect width="512" height="512" rx="112" fill="#05070b" />
+  <rect width="512" height="512" rx="112" fill="url(#amethyst)" />
+  <rect width="512" height="512" rx="112" fill="url(#cyan)" />
+  <path d="M166 365 239 154c6-17 28-17 34 0l73 211M203 271h106" stroke="#a94cff" stroke-linecap="round" stroke-linejoin="round" stroke-width="48" opacity=".58" filter="url(#glow)" />
+  <path d="M166 365 239 154c6-17 28-17 34 0l73 211M203 271h106" stroke="url(#mark)" stroke-linecap="round" stroke-linejoin="round" stroke-width="34" />
+  <circle cx="377" cy="142" r="6" fill="#75e2ec" />
 </svg>

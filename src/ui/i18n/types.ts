@@ -70,6 +70,12 @@ export interface TranslationDictionary {
   dashboard: {
     title: string;
     subtitle: string;
+    dailyVocabulary: string;
+    auraEmptyTitle: string;
+    auraEmptyDescription: string;
+    auraWordHint: string;
+    auraStudyAction: string;
+    auraImportAction: string;
     dueNow: string;
     streakDays: string;
     totalEntries: string;
