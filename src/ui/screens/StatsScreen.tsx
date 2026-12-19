@@ -6,6 +6,7 @@ import { useApp } from '@app/ServicesContext';
 import { useI18n } from '@ui/i18n';
 import { EmptyState } from '@ui/components/EmptyState';
 import { StatTile } from '@ui/components/StatTile';
+import { listPaperAttempts, type PaperAttempt } from '@storage/exam-papers';
 
 export function StatsScreen() {
   const {
@@ -17,7 +18,13 @@ export function StatsScreen() {
     refreshData,
     settings,
   } = useApp();
-  const { dict } = useI18n();
+  const { dict, language } = useI18n();
+  const [examAttempts, setExamAttempts] = useState<PaperAttempt[] | null>(null);
+  useEffect(() => {
+    let active = true;
+    void listPaperAttempts().then(items => { if (active) setExamAttempts(items); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
   const [stats, setStats] = useState<StatsSummary | null>(null);
   const [mistakes, setMistakes] = useState<
     Array<{ record: MistakeRecord; entry: VocabEntry | undefined }>
@@ -122,6 +129,18 @@ export function StatsScreen() {
           icon={<AlertCircle size={16} />}
         />
       </section>
+
+      {examAttempts && examAttempts.length > 0 && <section className="card stack">
+        <h2 className="card-title">{language === 'ru' ? 'Экзамены' : language === 'uk' ? 'Іспити' : 'Exams'}</h2>
+        <div className="row-between">
+          <span>{language === 'ru' ? 'Завершённые попытки' : language === 'uk' ? 'Завершені спроби' : 'Completed attempts'}</span>
+          <strong>{examAttempts.length}</strong>
+        </div>
+        <div className="row-between">
+          <span>{language === 'ru' ? 'Правильные ответы' : language === 'uk' ? 'Правильні відповіді' : 'Correct answers'}</span>
+          <strong>{examAttempts.reduce((sum, item) => sum + item.score, 0)} / {examAttempts.reduce((sum, item) => sum + item.total, 0)}</strong>
+        </div>
+      </section>}
 
       <div className="grid-2">
         <section className="card stack">

@@ -48,6 +48,9 @@ const SettingsScreen = lazy(() =>
     default: module.SettingsScreen,
   }))
 );
+const AccountScreen = lazy(() =>
+  import('@ui/screens/AccountScreen').then(module => ({ default: module.AccountScreen }))
+);
 
 function RoutedScreen() {
   const { route } = useApp();
@@ -70,6 +73,8 @@ function RoutedScreen() {
       return <StatsScreen />;
     case 'settings':
       return <SettingsScreen />;
+    case 'account':
+      return <AccountScreen />;
   }
 }
 

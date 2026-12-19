@@ -20,6 +20,11 @@ const CheckpointSchema = z.object({
   updatedAt: z.string().datetime(),
 });
 export type CourseCheckpoint = z.infer<typeof CheckpointSchema>;
+const LocalProfileSchema = z.object({
+  id: z.literal('local'),
+  name: z.string().trim().max(60),
+});
+export type LocalProfile = z.infer<typeof LocalProfileSchema>;
 export const DEFAULT_COURSE_PLAN: CoursePlan = {
   id: 'current', startLevel: 'A1', targetLevel: 'C2', goal: 'balanced',
 };
@@ -38,6 +43,7 @@ class CourseDatabase extends Dexie {
   examAttempts!: Table<OfficialAttempt, string>;
   plans!: Table<CoursePlan, string>;
   checkpoints!: Table<CourseCheckpoint, string>;
+  profiles!: Table<LocalProfile, string>;
 
   constructor() {
     super('vocabulary-os-course');
@@ -45,11 +51,21 @@ class CourseDatabase extends Dexie {
     this.version(2).stores({ completed: '&unitId, completedAt', examAttempts: '&id, examId, completedAt' });
     this.version(3).stores({ completed: '&unitId, completedAt', examAttempts: '&id, examId, completedAt', plans: '&id' });
     this.version(4).stores({ completed: '&unitId, completedAt', examAttempts: '&id, examId, completedAt', plans: '&id', checkpoints: '&unitId, updatedAt' });
+    this.version(5).stores({ completed: '&unitId, completedAt', examAttempts: '&id, examId, completedAt', plans: '&id', checkpoints: '&unitId, updatedAt', profiles: '&id' });
   }
 }
 
 let database: CourseDatabase | undefined;
 const getDatabase = () => database ??= new CourseDatabase();
+
+export async function getLocalProfile(): Promise<LocalProfile | null> {
+  const row = await getDatabase().profiles.get('local');
+  return row ? LocalProfileSchema.parse(row) : null;
+}
+
+export async function saveLocalProfile(profile: LocalProfile): Promise<void> {
+  await getDatabase().profiles.put(LocalProfileSchema.parse(profile));
+}
 
 export async function getCoursePlan(): Promise<CoursePlan> {
   const row = await getDatabase().plans.get('current');

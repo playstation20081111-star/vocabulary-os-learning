@@ -14,7 +14,7 @@ import { useApp } from '@app/ServicesContext';
 import { useI18n } from '@ui/i18n';
 import { EmptyState } from '@ui/components/EmptyState';
 import { ExamResourceCatalog } from '@ui/components/ExamResourceCatalog';
-import { OfficialExamPractice } from '@ui/components/OfficialExamPractice';
+import { ExamWorkspace } from '@ui/components/ExamWorkspace';
 
 const NMT_TOPICS: NmtTopic[] = [
   'general',
@@ -399,7 +399,7 @@ export function NmtPrepScreen() {
         </div>
       </div>
 
-      <OfficialExamPractice />
+      <ExamWorkspace />
       <ExamResourceCatalog />
 
       <section className="card">

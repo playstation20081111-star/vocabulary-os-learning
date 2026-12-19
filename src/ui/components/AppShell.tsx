@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { BarChart3, BookOpen, FileUp, GraduationCap, Home, LibraryBig, Menu, Settings, Sparkles, Waypoints, X } from 'lucide-react';
+import { BookOpen, FileUp, GraduationCap, Home, LibraryBig, Menu, Settings, Sparkles, UserRound, Waypoints, X } from 'lucide-react';
 import { useApp, type AppRoute } from '@app/ServicesContext';
 import { useI18n } from '@ui/i18n';
 import { getCourseCopy } from '@ui/i18n/course-copy';
@@ -21,7 +21,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     { id: 'study', label: dict.nav.study, icon: <Sparkles size={19} /> },
     { id: 'nmt', label: dict.nav.nmt, icon: <GraduationCap size={19} /> },
     { id: 'textbook', label: courseCopy.textbookTitle, icon: <LibraryBig size={19} /> },
-    { id: 'stats', label: dict.nav.stats, icon: <BarChart3 size={19} /> },
+    { id: 'account', label: language === 'ru' ? 'Аккаунт' : language === 'uk' ? 'Акаунт' : 'Account', icon: <UserRound size={19} /> },
     { id: 'import-export', label: dict.nav.importExport, icon: <FileUp size={19} /> },
     { id: 'settings', label: dict.nav.settings, icon: <Settings size={19} /> },
   ];
@@ -44,7 +44,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
   function navButton(item: (typeof navItems)[number]) {
     return <button key={item.id} type="button"
-      className={'sidebar-nav-item ' + (route === item.id ? 'active' : '')}
+      className={'sidebar-nav-item ' + (route === item.id || (route === 'stats' && item.id === 'account') ? 'active' : '')}
       aria-current={route === item.id ? 'page' : undefined}
       onClick={() => navigate(item.id)}>{item.icon}<span>{item.label}</span></button>;
   }
@@ -59,7 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="nav-group-label">{learnLabel}</div>
           {navItems.filter(item => ['dashboard', 'course', 'study', 'nmt', 'textbook'].includes(item.id)).map(navButton)}
           <div className="nav-group-label">{workspaceLabel}</div>
-          {navItems.filter(item => ['library', 'stats', 'import-export', 'settings'].includes(item.id)).map(navButton)}
+          {navItems.filter(item => ['library', 'account', 'import-export', 'settings'].includes(item.id)).map(navButton)}
         </nav>
       </aside>
       <div className="main-column">

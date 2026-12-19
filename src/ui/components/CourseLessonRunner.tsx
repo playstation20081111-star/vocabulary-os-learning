@@ -8,6 +8,9 @@ import { completeCourseUnit, getCourseCheckpoint, saveCourseCheckpoint } from '@
 import { speakEnglish } from '@app/speech';
 import { useApp } from '@app/ServicesContext';
 import { useI18n } from '@ui/i18n';
+import { getGrammarGuide } from '@core/grammar-workbook';
+import { GrammarWorkbook } from '@ui/components/GrammarWorkbook';
+import { getTenseNote } from '@core/tense-notes';
 
 const labels = {
   en: { back: 'Course path', theory: 'Grammar', words: 'Vocabulary', listen: 'Listening', read: 'Reading', write: 'Writing', speak: 'Speaking', check: 'Check answer', next: 'Continue', finish: 'Finish lesson', done: 'Lesson completed', writeTask: 'Write the example sentence from memory, then check it.', reveal: 'Show example', speakTask: 'Say the example aloud. Compare your pronunciation with the recording, then mark your practice complete.', practiced: 'I practised aloud', error: 'Could not save progress. Try again.', correct: 'Correct', incorrect: 'Review the answer', listenTask: 'Listen, then answer the question.' },
@@ -160,6 +163,8 @@ export function CourseLessonRunner({ unit, onBack, onComplete }: {
         {grammarLesson && <>
           <h3>{grammarLesson.title}</h3>
           <p>{getGrammarExplanation(grammarLesson.id, language)}</p>
+          {getTenseNote(grammarLesson.id, language) && <p>{getTenseNote(grammarLesson.id, language)}</p>}
+          {getGrammarGuide(grammarLesson.id)?.formulas.map(formula => <p className="grammar-formula" key={formula}>{formula}</p>)}
           <blockquote>{grammarLesson.example}</blockquote>
           <p className="textbook-prompt">{grammarLesson.prompt}</p>
         </>}
@@ -227,6 +232,10 @@ export function CourseLessonRunner({ unit, onBack, onComplete }: {
         {result && !result.isCorrect && <button type="button" className="btn" onClick={() => { setChecked(false); setSelected(null); }}>{t.check}</button>}
         {orderingLesson && checked && !orderCorrect && <button type="button" className="btn" onClick={() => { setChecked(false); setTokens([]); }}>{t.check}</button>}
       </section>
+      {grammarLesson && <details className="card course-placement">
+        <summary>{language === 'ru' ? '10 упражнений по теме' : language === 'uk' ? '10 вправ з теми' : '10 topic exercises'}</summary>
+        <GrammarWorkbook key={grammarLesson.id} lessonId={grammarLesson.id} />
+      </details>}
     </div>
   );
 }

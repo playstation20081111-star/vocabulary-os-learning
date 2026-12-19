@@ -1950,3 +1950,22 @@ button {
   .route-content { animation: none; }
   .hero-action:active, .home-shortcut:active, .bottom-nav-item:active { transform: none; }
 }
+
+.exam-library-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border-subtle); }
+.exam-library-row > :first-child { flex: 1 1 180px; }
+.exam-runner-layout { display: grid; gap: 22px; min-width: 0; }
+.exam-pdf { display: grid; gap: 8px; align-content: start; }
+.exam-pdf object { width: 100%; height: min(70dvh, 800px); border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--bg-surface-alt); }
+.exam-question-image { width: 100%; max-height: 380px; object-fit: contain; border-radius: 12px; }
+.exam-number-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; }
+.exam-number { min-height: 38px; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--bg-surface-alt); }
+.exam-number.answered { color: var(--status-success); background: var(--status-success-soft); }
+.exam-number.current { outline: 2px solid var(--accent-primary); outline-offset: 1px; }
+.exam-review-item { padding: 12px 0; border-bottom: 1px solid var(--border-subtle); }
+.exam-review-item p { margin: 4px 0; }
+.file-picker { position: relative; align-self: flex-start; }
+.file-picker input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.file-picker:focus-within { outline: 2px solid var(--accent-primary); outline-offset: 3px; }
+@media (min-width: 1100px) {
+  .exam-runner-layout.has-pdf { grid-template-columns: minmax(0, 1.3fr) minmax(240px, .7fr); }
+}

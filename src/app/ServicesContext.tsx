@@ -26,6 +26,7 @@ export type AppRoute =
   | 'nmt'
   | 'import-export'
   | 'stats'
+  | 'account'
   | 'settings';
 
 interface AppContextValue {
