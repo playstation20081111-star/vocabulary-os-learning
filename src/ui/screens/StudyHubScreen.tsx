@@ -49,6 +49,7 @@ export function StudyHubScreen() {
   const [activeQueue, setActiveQueue] = useState<VocabEntry[]>([]);
   const [sessionGeneration, setSessionGeneration] = useState(0);
   const [launchError, setLaunchError] = useState<string | null>(null);
+  const [entriesLoaded, setEntriesLoaded] = useState(false);
 
   const [speechText, setSpeechText] = useState('schedule');
   const [speechStatusMsg, setSpeechStatusMsg] = useState<string | null>(null);
@@ -83,6 +84,7 @@ export function StudyHubScreen() {
       setAllEntries(entries);
       setDueEntries(due);
       setUnresolvedMistakeEntryIds([...new Set(mistakes.map((m) => m.entryId))]);
+      setEntriesLoaded(true);
     }
     void load();
     return () => {
@@ -197,12 +199,12 @@ export function StudyHubScreen() {
 
   // Handle deep-link launch from Dashboard / Stats
   useEffect(() => {
-    if (!requestedStudyMode || !storageReady) return;
+    if (!requestedStudyMode || !storageReady || !entriesLoaded) return;
     if (allEntries.length > 0) {
       startSession(requestedStudyMode);
     }
     setRequestedStudyMode(null);
-  }, [requestedStudyMode, storageReady, allEntries.length, startSession, setRequestedStudyMode]);
+  }, [requestedStudyMode, storageReady, entriesLoaded, allEntries.length, startSession, setRequestedStudyMode]);
 
   const handleSpeakTest = async (accent: 'uk' | 'us') => {
     const res = await speakEnglish(speechText, accent);

@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { completeCourseUnit, exportCourseProgress, getCoursePlan, listCompletedCourseUnits, mergeCourseProgress, saveCoursePlan } from '../../src/storage/course-progress';
+import { completeCourseUnit, exportCourseProgress, getCourseCheckpoint, getCoursePlan, listCompletedCourseUnits, mergeCourseProgress, saveCourseCheckpoint, saveCoursePlan } from '../../src/storage/course-progress';
 
 describe('course progress storage', () => {
   it('persists the selected course plan and rejects reversed levels', async () => {
@@ -23,5 +23,11 @@ describe('course progress storage', () => {
     ]);
     await expect(mergeCourseProgress('{"version":1,"completed":[{}]}')).rejects.toThrow();
     expect(await listCompletedCourseUnits()).toHaveLength(2);
+  });
+  it('restores a lesson step and clears it on completion', async () => {
+    await saveCourseCheckpoint('checkpoint-test', 3);
+    expect((await getCourseCheckpoint('checkpoint-test'))?.step).toBe(3);
+    await completeCourseUnit('checkpoint-test');
+    expect(await getCourseCheckpoint('checkpoint-test')).toBeNull();
   });
 });

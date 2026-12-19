@@ -97,7 +97,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </div>}
-        <main className="main-content">{children}</main>
+        <main key={route} className="main-content route-content">{children}</main>
       </div>
       <nav className="bottom-nav" aria-label={learnLabel}>
         {navItems.filter(item => mobileTabs.includes(item.id)).map(item => (

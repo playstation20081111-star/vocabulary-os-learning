@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Volume2 } from 'lucide-react';
 import { getGrammarLesson, gradeGrammarAnswer, type CourseUnit } from '@core/curriculum';
 import { getCourseLessonMaterial, gradeCourseCheck, type CourseCheckQuestion } from '@core/course-materials';
 import { normalizeEnglish } from '@core/index';
 import { getGrammarExplanation } from '@core/grammar-explanations';
-import { completeCourseUnit } from '@app/course-progress';
+import { completeCourseUnit, getCourseCheckpoint, saveCourseCheckpoint } from '@app/course-progress';
 import { speakEnglish } from '@app/speech';
 import { useApp } from '@app/ServicesContext';
 import { useI18n } from '@ui/i18n';
@@ -34,6 +34,10 @@ export function CourseLessonRunner({ unit, onBack, onComplete }: {
     return lesson ? [lesson] : [];
   });
   const [step, setStep] = useState(0);
+  const [restored, setRestored] = useState(false);
+  const [checkpointError, setCheckpointError] = useState(false);
+  const [retryCheckpoint, setRetryCheckpoint] = useState(0);
+  const [retryLoad, setRetryLoad] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [checked, setChecked] = useState(false);
   const [writing, setWriting] = useState('');
@@ -48,6 +52,26 @@ export function CourseLessonRunner({ unit, onBack, onComplete }: {
   const lessonStep = step - introCount;
   const alphabetIntro = introCount === 1 && step === 0;
   const total = introCount + grammar.length * 2 + 5;
+  useEffect(() => {
+    let active = true;
+    void getCourseCheckpoint(unit.id).then(checkpoint => {
+      if (!active) return;
+      if (checkpoint && checkpoint.step < total) setStep(checkpoint.step);
+      setCheckpointError(false);
+      setRestored(true);
+    }).catch(() => {
+      if (active) setCheckpointError(true);
+    });
+    return () => { active = false; };
+  }, [unit.id, total, retryLoad]);
+  useEffect(() => {
+    if (!restored || finished) return;
+    let active = true;
+    void saveCourseCheckpoint(unit.id, step)
+      .then(() => { if (active) setCheckpointError(false); })
+      .catch(() => { if (active) setCheckpointError(true); });
+    return () => { active = false; };
+  }, [restored, finished, unit.id, step, retryCheckpoint]);
   const grammarLesson = lessonStep >= 0 && lessonStep < grammar.length * 2 && lessonStep % 2 === 0 ? grammar[Math.floor(lessonStep / 2)] : undefined;
   const orderingLesson = lessonStep >= 0 && lessonStep < grammar.length * 2 && lessonStep % 2 === 1 ? grammar[Math.floor(lessonStep / 2)] : undefined;
   const activity = lessonStep - grammar.length * 2;
@@ -93,6 +117,14 @@ export function CourseLessonRunner({ unit, onBack, onComplete }: {
     finally { setSaving(false); }
   };
   if (!material || grammar.length === 0) return <p role="alert">{t.error}</p>;
+  if (!restored && checkpointError) return <div className="notice-banner warning" role="alert">
+    <p>{t.error}</p>
+    <button type="button" className="btn" onClick={() => setRetryLoad(value => value + 1)}>
+      {language === 'ru' ? 'Повторить' : language === 'uk' ? 'Спробувати знову' : 'Retry'}
+    </button>
+    <button type="button" className="btn" onClick={onBack}>{t.back}</button>
+  </div>;
+  if (!restored) return <div className="screen-loading" role="status"><span /></div>;
   if (finished) return (
     <section className="card stack">
       <Check size={26} />
@@ -112,6 +144,12 @@ export function CourseLessonRunner({ unit, onBack, onComplete }: {
         </div>
         <h1 className="page-title">{unit.title}</h1>
       </header>
+      {checkpointError && <div className="notice-banner warning" role="alert">
+        <p>{t.error}</p>
+        <button type="button" className="btn btn-sm" onClick={() => setRetryCheckpoint(value => value + 1)}>
+          {language === 'ru' ? 'Повторить' : language === 'uk' ? 'Спробувати знову' : 'Retry'}
+        </button>
+      </div>}
       <section className="card stack">
         <h2 className="section-title">{title}</h2>
         {alphabetIntro && <>

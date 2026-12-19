@@ -14,6 +14,12 @@ const CoursePlanSchema = z.object({
   goal: z.enum(['balanced', 'conversation', 'nmt', 'work']),
 }).refine(plan => LevelSchema.options.indexOf(plan.targetLevel) >= LevelSchema.options.indexOf(plan.startLevel));
 export type CoursePlan = z.infer<typeof CoursePlanSchema>;
+const CheckpointSchema = z.object({
+  unitId: z.string().min(1),
+  step: z.number().int().min(0).max(500),
+  updatedAt: z.string().datetime(),
+});
+export type CourseCheckpoint = z.infer<typeof CheckpointSchema>;
 export const DEFAULT_COURSE_PLAN: CoursePlan = {
   id: 'current', startLevel: 'A1', targetLevel: 'C2', goal: 'balanced',
 };
@@ -31,12 +37,14 @@ class CourseDatabase extends Dexie {
   completed!: Table<CourseProgress, string>;
   examAttempts!: Table<OfficialAttempt, string>;
   plans!: Table<CoursePlan, string>;
+  checkpoints!: Table<CourseCheckpoint, string>;
 
   constructor() {
     super('vocabulary-os-course');
     this.version(1).stores({ completed: '&unitId, completedAt' });
     this.version(2).stores({ completed: '&unitId, completedAt', examAttempts: '&id, examId, completedAt' });
     this.version(3).stores({ completed: '&unitId, completedAt', examAttempts: '&id, examId, completedAt', plans: '&id' });
+    this.version(4).stores({ completed: '&unitId, completedAt', examAttempts: '&id, examId, completedAt', plans: '&id', checkpoints: '&unitId, updatedAt' });
   }
 }
 
@@ -50,6 +58,15 @@ export async function getCoursePlan(): Promise<CoursePlan> {
 
 export async function saveCoursePlan(plan: CoursePlan): Promise<void> {
   await getDatabase().plans.put(CoursePlanSchema.parse(plan));
+}
+
+export async function getCourseCheckpoint(unitId: string): Promise<CourseCheckpoint | null> {
+  const row = await getDatabase().checkpoints.get(unitId);
+  return row ? CheckpointSchema.parse(row) : null;
+}
+
+export async function saveCourseCheckpoint(unitId: string, step: number): Promise<void> {
+  await getDatabase().checkpoints.put(CheckpointSchema.parse({ unitId, step, updatedAt: new Date().toISOString() }));
 }
 
 export async function saveOfficialAttempt(attempt: OfficialAttempt): Promise<void> {
@@ -68,28 +85,40 @@ export async function listCompletedCourseUnits(): Promise<CourseProgress[]> {
 
 export async function completeCourseUnit(unitId: string): Promise<void> {
   const row = CourseProgressSchema.parse({ unitId, completedAt: new Date().toISOString() });
-  await getDatabase().completed.put(row);
+  const db = getDatabase();
+  await db.transaction('rw', db.completed, db.checkpoints, async () => {
+    await db.completed.put(row);
+    await db.checkpoints.delete(unitId);
+  });
 }
 
 const CourseBackupSchema = z.object({
   version: z.literal(1),
   completed: z.array(CourseProgressSchema).max(10000),
   plan: CoursePlanSchema.optional(),
+  checkpoints: z.array(CheckpointSchema).max(10000).optional(),
 });
 
 export async function exportCourseProgress(): Promise<string> {
-  return JSON.stringify({ version: 1, completed: await listCompletedCourseUnits(), plan: await getCoursePlan() }, null, 2);
+  return JSON.stringify({ version: 1, completed: await listCompletedCourseUnits(), plan: await getCoursePlan(), checkpoints: await getDatabase().checkpoints.toArray() }, null, 2);
 }
 
 export async function mergeCourseProgress(json: string): Promise<void> {
   const backup = CourseBackupSchema.parse(JSON.parse(json) as unknown);
   const db = getDatabase();
-  await db.transaction('rw', db.completed, db.plans, async () => {
+  await db.transaction('rw', db.completed, db.plans, db.checkpoints, async () => {
     if (backup.plan && !(await db.plans.get('current'))) await db.plans.put(backup.plan);
     for (const row of backup.completed) {
       const existing = await db.completed.get(row.unitId);
       if (!existing || Date.parse(row.completedAt) > Date.parse(existing.completedAt)) {
         await db.completed.put(row);
+      }
+    }
+    for (const checkpoint of backup.checkpoints ?? []) {
+      if (await db.completed.get(checkpoint.unitId)) continue;
+      const existing = await db.checkpoints.get(checkpoint.unitId);
+      if (!existing || Date.parse(checkpoint.updatedAt) > Date.parse(existing.updatedAt)) {
+        await db.checkpoints.put(checkpoint);
       }
     }
   });
