@@ -60,6 +60,9 @@ export function AppShell({ children, headerActions, sidebarFooter }: AppShellPro
     { id: 'settings', label: dict.nav.settings, icon: <Settings size={19} /> },
   ];
 
+  const currentLabel = navItems.find((item) => item.id === route)?.label ?? dict.nav.stats;
+  const studioLabel = language === 'ru' ? 'Студия английского' : language === 'uk' ? 'Студія англійської' : 'English learning studio';
+
   const primarySidebarIds: AppRoute[] = ['dashboard', 'course', 'study', 'library', 'nmt'];
   const secondarySidebarIds: AppRoute[] = ['textbook', 'stats', 'settings'];
   const mobileTabs: AppRoute[] = ['dashboard', 'course', 'library', 'study'];
@@ -104,7 +107,7 @@ export function AppShell({ children, headerActions, sidebarFooter }: AppShellPro
       <aside className="sidebar" aria-label={learnLabel}>
         <div className="sidebar-brand">
           <img className="brand-mark" src="/favicon.svg" alt="" />
-          <div className="sidebar-brand-title">{dict.app.name}</div>
+          <div><div className="sidebar-brand-title">{dict.app.name}</div><div className="sidebar-brand-sub">{studioLabel}</div></div>
         </div>
         <nav className="sidebar-nav">
           {navItems
@@ -126,6 +129,7 @@ export function AppShell({ children, headerActions, sidebarFooter }: AppShellPro
             <img className="brand-mark" src="/favicon.svg" alt="" />
             <span className="topbar-brand-label">{dict.app.name}</span>
           </div>
+          <div className="topbar-location"><span>{dict.app.name}</span><span aria-hidden="true">/</span><strong>{currentLabel}</strong></div>
           {headerActions && <div className="topbar-utilities">{headerActions}</div>}
         </header>
 

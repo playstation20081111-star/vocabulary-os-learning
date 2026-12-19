@@ -23,6 +23,8 @@ import { useApp, type AppRoute } from '@app/ServicesContext';
 import { useAuth } from '@app/AuthContext';
 import { useI18n } from '@ui/i18n';
 import { getPlatformCopy } from '@ui/i18n/platform-copy';
+import { GlassSurface } from '@ui/components/GlassSurface';
+import { HeroAtmosphere } from '@ui/components/HeroAtmosphere';
 import { GoalRing } from '@ui/components/GoalRing';
 
 const copy = {
@@ -239,7 +241,7 @@ export function DashboardScreen() {
   }
 
   return (
-    <div className="stack lg-page-calm">
+    <div className="stack lg-page-calm learning-home">
       {/* 1. Minimal greeting */}
       <header className="lg-dash-header lg-enter">
         <div style={{ minWidth: 0 }}>
@@ -275,33 +277,33 @@ export function DashboardScreen() {
         </div>
       )}
 
-      {/* 2. Single primary focus card */}
-      <section className="lg-hero-spotlight lg-enter lg-enter-1">
-        <div className="stack" style={{ gap: 6 }}>
-          <span className="lg-hero-kicker">
-            <Sparkles size={13} />
-            <span>{next ? t.next : t.allDone}</span>
-          </span>
-          <h2 className="lg-hero-title">{next?.title ?? t.allDone}</h2>
-          <p className="lg-hero-desc">{next?.outcome ?? t.allDoneText}</p>
-        </div>
-
-        <div className="lg-hero-actions">
-          <button type="button" className="btn btn-primary" onClick={openLesson}>
-            <span>{next ? (hasCheckpoint ? t.resume : t.start) : t.review}</span>
-            <ArrowRight size={17} />
-          </button>
-        </div>
-
-        {course.length > 0 && (
-          <div className="lg-progress-bar" aria-label={`${coursePct}%`}>
-            <span
-              className={coursePct >= 100 ? 'done' : ''}
-              style={{ width: `${coursePct}%` }}
-            />
+      {/* Primary lesson */}
+      {completed !== null && (
+        <section className="learning-hero lg-enter lg-enter-1">
+          <HeroAtmosphere />
+          <div className="hero-illustration" aria-hidden="true">
+            <img src="/aura-glass-sculpture.png" alt="" />
           </div>
-        )}
-      </section>
+          <div className="learning-hero-content">
+            <span className="hero-kicker"><Sparkles size={15} /> {next ? t.next : t.allDone}</span>
+            <h2>{next?.title ?? t.allDone}</h2>
+            <p>{next?.outcome ?? t.allDoneText}</p>
+            <button type="button" className="hero-action" onClick={openLesson}>
+              {next ? (hasCheckpoint ? t.resume : t.start) : t.review}<ArrowRight size={18} />
+            </button>
+          </div>
+          {course.length > 0 && (
+            <GlassSurface className="hero-progress-glass">
+              <div className="hero-progress">
+                <span>{t.completed}</span><strong>{count} <small>/ {course.length}</small></strong>
+                <div className="lesson-progress" role="progressbar" aria-label={t.completed} aria-valuenow={count} aria-valuemin={0} aria-valuemax={course.length}>
+                  <span style={{ width: `${coursePct}%` }} />
+                </div>
+              </div>
+            </GlassSurface>
+          )}
+        </section>
+      )}
 
       {/* 3. Calm 2-card glance: Streak + Daily Goal Ring */}
       <div className="bento-2 lg-enter lg-enter-2">
