@@ -7,6 +7,9 @@ export interface PlatformCopy {
     signOut: string;
     guestMode: string;
     continueAsGuest: string;
+    languageLabel: string;
+    heroHeadline: string;
+    heroFeatures: string;
     sheetTitle: string;
     sheetSubtitle: string;
     googleButton: string;
@@ -137,6 +140,9 @@ const RU: PlatformCopy = {
     signOut: 'Выйти',
     guestMode: 'Гостевой режим',
     continueAsGuest: 'Продолжить без аккаунта',
+      languageLabel: 'Язык интерфейса',
+      heroHeadline: 'Войдите в своё пространство',
+      heroFeatures: 'СЛОВАРЬ · ПРОГРЕСС · СИНХРОНИЗАЦИЯ',
     sheetTitle: 'Добро пожаловать в AURA ENGLISH',
     sheetSubtitle: 'Сохраняйте слова, серию огоньков и прогресс курса между устройствами или занимайтесь офлайн.',
     googleButton: 'Войти через Google / Gmail',
@@ -267,6 +273,9 @@ const UK: PlatformCopy = {
     signOut: 'Вийти',
     guestMode: 'Гостьовий режим',
     continueAsGuest: 'Продовжити без акаунта',
+      languageLabel: 'Мова інтерфейсу',
+      heroHeadline: 'Увійдіть у свій простір',
+      heroFeatures: 'СЛОВНИК · ПРОГРЕС · СИНХРОНІЗАЦІЯ',
     sheetTitle: 'Ласкаво просимо до AURA ENGLISH',
     sheetSubtitle: 'Зберігайте слова, серію вогників і прогрес курсу між пристроями або займайтесь офлайн.',
     googleButton: 'Увійти через Google / Gmail',
@@ -397,6 +406,9 @@ const EN: PlatformCopy = {
     signOut: 'Sign out',
     guestMode: 'Guest mode',
     continueAsGuest: 'Continue without account',
+      languageLabel: 'Interface language',
+      heroHeadline: 'Step into your learning space',
+      heroFeatures: 'VOCABULARY · PROGRESS · SYNC',
     sheetTitle: 'Welcome to AURA ENGLISH',
     sheetSubtitle: 'Sync vocabulary, streaks, and course progress across devices or keep learning completely offline.',
     googleButton: 'Continue with Google / Gmail',

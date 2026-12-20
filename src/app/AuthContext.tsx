@@ -40,6 +40,16 @@ import {
 } from './cloud-sync';
 import { useApp } from './ServicesContext';
 
+const WELCOME_AUTH_DISMISSED_KEY = 'aura.auth.welcome.dismissed.v1';
+
+function markWelcomeAuthDismissed(): void {
+  try {
+    window.localStorage.setItem(WELCOME_AUTH_DISMISSED_KEY, '1');
+  } catch {
+    // Authentication still works when persistent browser storage is unavailable.
+  }
+}
+
 export interface AuthErrorInfo {
   code: string;
   message: string;
@@ -411,6 +421,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
       await signInWithPopup(auth, provider);
+      markWelcomeAuthDismissed();
       setAuthSheetOpen(false);
       return null;
     } catch (error) {
@@ -424,6 +435,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       provider.addScope('email');
       provider.addScope('name');
       await signInWithPopup(auth, provider);
+      markWelcomeAuthDismissed();
       setAuthSheetOpen(false);
       return null;
     } catch (error) {
@@ -435,6 +447,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (email: string, password: string): Promise<AuthErrorInfo | null> => {
       try {
         await signInWithEmailAndPassword(auth, email.trim(), password);
+        markWelcomeAuthDismissed();
         setAuthSheetOpen(false);
         return null;
       } catch (error) {
@@ -460,6 +473,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } catch {
           // Verification resend remains available inside Account screen
         }
+        markWelcomeAuthDismissed();
         setAuthSheetOpen(false);
         return null;
       } catch (error) {
@@ -509,7 +523,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const openAuthSheet = useCallback(() => setAuthSheetOpen(true), []);
-  const closeAuthSheet = useCallback(() => setAuthSheetOpen(false), []);
+  const closeAuthSheet = useCallback(() => {
+    markWelcomeAuthDismissed();
+    setAuthSheetOpen(false);
+  }, []);
   const clearMergeReport = useCallback(() => setLastMergeReport(null), []);
 
   const value = useMemo<AuthContextValue>(
